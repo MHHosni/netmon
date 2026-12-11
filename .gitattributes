@@ -1,0 +1,2 @@
+# Store every file byte for byte: MANIFEST.sha256 fingerprints and CRLF batch files must not change.
+* -text

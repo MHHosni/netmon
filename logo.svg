@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>NetMon</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10B981"/><stop offset="1" stop-color="#2563EB"/></linearGradient>
+    <linearGradient id="sweep" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".7"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="60" fill="url(#bg)"/>
+  <circle cx="128" cy="128" r="88" fill="#FFFFFF" opacity=".14"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="5" opacity=".55"><circle cx="128" cy="128" r="88"/><circle cx="128" cy="128" r="56"/></g>
+  <path d="M128 128 L128 40 A88 88 0 0 1 204 84 Z" fill="url(#sweep)"/>
+  <line x1="128" y1="128" x2="204" y2="84" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="162" cy="76" r="12" fill="#FFFFFF"/>
+  <circle cx="84" cy="152" r="11" fill="#FFFFFF" opacity=".9"/>
+  <circle cx="150" cy="182" r="10" fill="#FFFFFF" opacity=".75"/>
+  <circle cx="128" cy="128" r="12" fill="#FFFFFF"/>
+</svg>

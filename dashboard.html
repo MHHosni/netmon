@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="en" data-theme-pref="__THEME__" data-lang-pref="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>NetMon — Home Network</title>
+<style>
+  :root,[data-theme="dark"]{color-scheme:dark;--bg:#0f1419;--card:#171e26;--card2:#1c242e;--line:#26303b;--text:#e6edf3;--mute:#8b98a5;--ok:#3fb950;--bad:#f85149;--warn:#d29922;--acc:#4c9aff;--up:#bc8cff;
+    --input:#0f1419;--sel:#1a2a3d;--off:#4a5560;--danger:#b62324;--overlay:rgba(0,0,0,.55);--shadow:rgba(0,0,0,.35);
+    --ok-bg:#12261a;--ok-bd:#23683a;--ok-fg:#7ee787;--info-bg:#132235;--info-bd:#23466e;--info-fg:#a5d6ff;
+    --warn-bg:#2a2412;--warn-bd:#5c4a14;--warn-fg:#e3c467;--err-bg:#2d1517;--err-bd:#6e2a2e;--err-fg:#ffa198}
+  [data-theme="light"]{color-scheme:light;--bg:#f4f6f9;--card:#ffffff;--card2:#f3f6f9;--line:#d9dee4;--text:#1f2328;--mute:#5b6673;--ok:#1a7f37;--bad:#cf222e;--warn:#9a6700;--acc:#0969da;--up:#8250df;
+    --input:#f6f8fa;--sel:#ddeeff;--off:#afb8c1;--danger:#cf222e;--overlay:rgba(31,35,40,.45);--shadow:rgba(31,35,40,.15);
+    --ok-bg:#dafbe1;--ok-bd:#9be9a8;--ok-fg:#116329;--info-bg:#ddf4ff;--info-bd:#9ecbff;--info-fg:#0a3069;
+    --warn-bg:#fff8c5;--warn-bd:#e6c770;--warn-fg:#7d4e00;--err-bg:#ffebe9;--err-bd:#ffaba8;--err-fg:#a40e26}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+  header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:18px;padding:10px 24px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .brand{padding-bottom:10px;display:flex;align-items:center;gap:11px}
+  .logo{width:36px;height:36px;flex:none}
+  .acts{display:flex;gap:6px;margin-top:6px}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;transition:all .2s;z-index:20;max-width:min(620px,92vw);padding:12px 16px;border-radius:9px;font-size:13px;pointer-events:none}
+  #toast.on{opacity:1;transform:translateX(-50%)}
+  #toast.ok{background:var(--ok-bg);border:1px solid var(--ok-bd);color:var(--ok-fg)}
+  #toast.bad{background:var(--err-bg);border:1px solid var(--err-bd);color:var(--err-fg)}
+  #toast.wait{background:var(--info-bg);border:1px solid var(--info-bd);color:var(--info-fg)}
+  #lockscr{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:30}
+  #lockscr .box,#pinbox .box{background:var(--card);border:1px solid var(--line);border-radius:14px;width:min(380px,92vw);padding:26px 26px 22px}
+  #pinbox{position:fixed;inset:0;background:var(--overlay);display:none;align-items:center;justify-content:center;z-index:25}
+  .sec{border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-top:10px}
+  #confirm{position:fixed;inset:0;background:var(--overlay);display:none;align-items:center;justify-content:center;z-index:12}
+  #confirm .box{background:var(--card);border:1px solid var(--line);border-radius:12px;width:min(460px,92vw);padding:20px 22px}
+  .btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+  .brand h1{font-size:17px;margin:0;font-weight:600}
+  .brand .sub{color:var(--mute);font-size:12px}
+  nav{display:flex;gap:2px;align-self:flex-end}
+  nav button{background:none;border:none;color:var(--mute);font:inherit;padding:10px 14px;cursor:pointer;border-bottom:2px solid transparent}
+  nav button:hover{color:var(--text)}
+  nav button.on{color:var(--text);border-bottom-color:var(--acc)}
+  nav .badge{background:var(--warn);color:#111;border-radius:9px;font-size:11px;padding:0 6px;margin-left:5px;font-weight:600}
+  .sp{flex:1}
+  .hdr-r{display:flex;gap:10px;align-items:center;padding-bottom:10px}
+  .btn{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:7px 14px;font:inherit;cursor:pointer}
+  .btn:hover{border-color:var(--acc)} .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff} .btn:disabled{opacity:.6;cursor:default}
+  .btn.sm{padding:4px 10px;font-size:12px}
+  main{padding:18px 24px 30px;max-width:1440px;margin:0 auto}
+  .tab{display:none} .tab.on{display:block}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+  .card .k{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  .card .v{font-size:22px;font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .s{color:var(--mute);font-size:12px;margin-top:2px}
+  .down{color:var(--acc)} .upc{color:var(--up)}
+  .grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:14px}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .grid>div,.grid2>div{min-width:0}
+  @media(max-width:1050px){.grid,.grid2{grid-template-columns:minmax(0,1fr)}}
+  .mb{margin-bottom:14px}
+  h2{font-size:14px;margin:0 0 10px;font-weight:600}
+  .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+  .row h2{margin:0}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle;flex:none}
+  .ok{background:var(--ok)}.bad{background:var(--bad)}.warn{background:var(--warn)}.off{background:var(--off)}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--mute);font-weight:500;font-size:12px;position:sticky;top:0;background:var(--card)}
+  tbody tr{cursor:pointer} tbody tr:hover td{background:var(--card2)} tbody tr.sel td{background:var(--sel)}
+  .mono{font-family:Consolas,monospace;font-size:12px;color:var(--mute)}
+  .tag{font-size:11px;padding:1px 6px;border-radius:9px;margin-left:6px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+  .tag.new{border-color:var(--warn);color:var(--warn)} .tag.pc{border-color:var(--acc);color:var(--acc)}
+  canvas{width:100%;display:block}
+  .scroll{overflow-x:auto}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:12px;color:var(--mute)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+  .seg{display:inline-flex}
+  .seg button{background:var(--card);color:var(--mute);border:1px solid var(--line);padding:4px 10px;cursor:pointer;font:inherit;font-size:12px;margin-left:-1px}
+  .seg button.on{color:var(--text);border-color:var(--acc);position:relative;z-index:1}
+  .seg button:first-child{border-radius:6px 0 0 6px;margin-left:0}.seg button:last-child{border-radius:0 6px 6px 0}
+  .hint{color:var(--mute);font-size:12px;margin-top:6px}
+  .empty{color:var(--mute);padding:14px 0}
+  footer{color:var(--mute);font-size:12px;text-align:center;padding:4px 24px 22px}
+  .ver{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:9px;padding:0 7px;margin-left:8px;font-weight:400;vertical-align:middle}
+  .notice{border-radius:8px;margin-bottom:14px;padding:11px 14px;display:none;align-items:center;gap:12px}
+  .notice.warn{background:var(--warn-bg);border:1px solid var(--warn-bd);color:var(--warn-fg)}
+  .notice.err{background:var(--err-bg);border:1px solid var(--err-bd);color:var(--err-fg)}
+  .notice.info{background:var(--info-bg);border:1px solid var(--info-bd);color:var(--info-fg)}
+  .notice .msg{flex:1}
+  .ev{padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;display:flex;gap:10px}
+  .ev:last-child{border-bottom:none}
+  .ev .t{color:var(--mute);font-size:12px;white-space:nowrap;min-width:118px}
+  .ev .ico{width:18px;text-align:center;flex:none}
+  .node{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .node:last-child{border-bottom:none}
+  .node .ic{width:32px;height:32px;border-radius:8px;background:var(--input);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+  .node>div:nth-child(2){flex:1;min-width:0}
+  .node .nm{font-weight:600} .node .sm{color:var(--mute);font-size:12px}
+  #wifi>.sm{color:var(--mute);font-size:12px} #wifi .sm{font-size:13px} #wifi canvas{width:100%;display:block}
+  .node .st{margin-left:auto;font-size:12px;text-align:right;white-space:nowrap}
+  .node.child{margin-left:20px}
+  .hosts{margin-top:4px} .hosts .lnk{background:none;border:none;padding:0;color:var(--mute);cursor:pointer;font:inherit;font-size:12px}
+  .hosts .host{display:flex;gap:10px;align-items:center;font-size:12px;padding:2px 0 2px 14px;color:var(--text)}
+  .hosts .host .hn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+  .hosts .host.known{cursor:pointer} .hosts .host.known:hover .hn{text-decoration:underline}
+  .filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  input.search{background:var(--input);border:1px solid var(--line);color:var(--text);border-radius:7px;padding:6px 10px;font:inherit;width:220px}
+  input.search:focus{outline:none;border-color:var(--acc)}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+  .bar{height:8px;background:var(--input);border-radius:4px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--acc);border-radius:4px}
+  .rank td{cursor:pointer}
+  .mini{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 6px;align-items:center;margin-top:6px;font-size:11px;color:var(--mute)}
+  .mini .bar{height:6px}
+  .gantt{position:relative}
+  .gl{display:flex;align-items:center;height:22px;font-size:12px}
+  .gl .gn{width:170px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);padding-right:8px;cursor:pointer}
+  .gl .gn:hover{color:var(--acc)}
+  .gl .gt{position:relative;flex:1;height:12px;background:var(--input);border-radius:3px}
+  .gl .gt span{position:absolute;top:0;height:100%;background:var(--ok);border-radius:2px;min-width:2px;opacity:.85}
+  .gl.mesh .gt span{background:var(--acc)}
+  .gaxis{display:flex;margin-left:170px;color:var(--mute);font-size:11px;justify-content:space-between;margin-top:4px}
+  /* drawer */
+  #drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,96vw);background:var(--card);border-left:1px solid var(--line);z-index:8;transform:translateX(105%);transition:transform .18s ease;overflow:auto;padding:18px 20px 30px;box-shadow:-10px 0 30px var(--shadow)}
+  #drawer.on{transform:none}
+  #drawer .x{position:absolute;top:12px;right:14px}
+  #drawer input.nm{background:var(--input);border:1px solid var(--line);color:var(--text);font:inherit;font-size:17px;font-weight:600;padding:6px 9px;border-radius:7px;width:calc(100% - 50px)}
+  .kv{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;font-size:13px;margin:14px 0}
+  .kv div:nth-child(odd){color:var(--mute)}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}
+  .stats .card{padding:10px 12px}.stats .v{font-size:18px}
+  .saved{color:var(--ok);font-size:12px;margin-left:6px;opacity:0;transition:opacity .3s}.saved.show{opacity:1}
+  .chk{display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--text)}
+  .chk input{margin:0}
+  .livedot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-left:6px;vertical-align:middle;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  /* settings */
+  #ovl{position:fixed;inset:0;background:var(--overlay);display:none;align-items:center;justify-content:center;z-index:10}
+  #ovl .box{background:var(--card);border:1px solid var(--line);border-radius:12px;width:min(520px,92vw);padding:22px 24px;max-height:92vh;overflow:auto}
+  #ovl h2{font-size:17px;margin-bottom:4px}
+  label.l{display:block;margin:14px 0 4px;color:var(--mute);font-size:12px}
+  input.f,select.f{width:100%;background:var(--input);border:1px solid var(--line);color:var(--text);border-radius:7px;padding:8px 10px;font:inherit}
+  input.f:focus,select.f:focus{outline:none;border-color:var(--acc)}
+  .result{margin-top:14px;padding:10px 12px;border-radius:8px;display:none;font-size:13px}
+  .result.ok{display:block;background:var(--ok-bg);border:1px solid var(--ok-bd);color:var(--ok-fg)}
+  .result.bad{display:block;background:var(--err-bg);border:1px solid var(--err-bd);color:var(--err-fg)}
+  .result.wait{display:block;background:var(--info-bg);border:1px solid var(--info-bd);color:var(--info-fg)}
+  .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+  details{margin-top:14px;color:var(--mute)} summary{cursor:pointer;font-size:13px}
+  /* 3.14.0: categories, family, map, mini window, Arabic */
+  .cat{display:inline-block;width:20px;text-align:center;margin-right:6px;opacity:.9}
+  .fam{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  .fam .card h2{display:flex;align-items:center;gap:8px}
+  .fam ul{list-style:none;margin:8px 0 0;padding:0} .fam li{display:flex;align-items:center;gap:6px;padding:4px 0;border-top:1px solid var(--line)}
+  .fam li select{margin-left:auto;width:auto;padding:2px 6px;font-size:12px}
+  #mapbox{width:100%;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card2)}
+  #mapbox svg text{fill:var(--text);font:12px "Segoe UI",system-ui,sans-serif}
+  #mapbox svg .ln{stroke:var(--line);stroke-width:1.6} #mapbox svg .ln.wifi{stroke-dasharray:5 4}
+  #mapbox svg .nd{stroke:var(--card);stroke-width:2;cursor:pointer}
+  .credit{color:var(--mute);font-size:12px;margin-top:10px;text-align:center}
+  body.mini header,body.mini main,body.mini footer,body.mini #drawer{display:none!important}
+  body.mini{display:block;margin:0;min-height:0}
+  #mini{display:none;padding:10px 14px}
+  body.mini #mini{display:block}
+  #mini .mr{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:13px}
+  #mini .mr b{font-weight:600}
+  #mini .btn{width:100%;margin-top:8px}
+  [dir="rtl"] #drawer{right:auto;left:0;border-left:0;border-right:1px solid var(--line);transform:translateX(-105%)}
+  [dir="rtl"] #drawer.on{transform:none}
+  [dir="rtl"] .tag{margin-left:0;margin-right:6px} [dir="rtl"] .cat{margin-right:0;margin-left:6px}
+  [dir="rtl"] .mono{direction:ltr;unicode-bidi:embed}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg class="logo" viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="lg-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10B981"/><stop offset="1" stop-color="#2563EB"/></linearGradient><linearGradient id="lg-sw" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="8" y="8" width="240" height="240" rx="60" fill="url(#lg-bg)"/><circle cx="128" cy="128" r="88" fill="#fff" opacity=".14"/><g fill="none" stroke="#fff" stroke-width="5" opacity=".55"><circle cx="128" cy="128" r="88"/><circle cx="128" cy="128" r="56"/></g><path d="M128 128 L128 40 A88 88 0 0 1 204 84 Z" fill="url(#lg-sw)"/><line x1="128" y1="128" x2="204" y2="84" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="162" cy="76" r="12" fill="#fff"/><circle cx="84" cy="152" r="11" fill="#fff" opacity=".9"/><circle cx="150" cy="182" r="10" fill="#fff" opacity=".75"/><circle cx="128" cy="128" r="12" fill="#fff"/></svg><div><h1>Home Network<span class="ver" id="ver" title="NetMon version"></span></h1><div class="sub" id="sub">Starting…</div></div></div>
+  <nav id="nav">
+    <button data-t="overview" class="on">Overview</button>
+    <button data-t="devices">Devices<span class="badge" id="b-dev" style="display:none"></span></button>
+    <button data-t="analytics">Analytics</button>
+    <button data-t="mesh">Mesh</button>
+    <button data-t="family">Family</button>
+    <button data-t="map">Map</button>
+    <button data-t="activity">Activity</button>
+  </nav>
+  <div class="sp"></div>
+  <div class="hdr-r"><button class="btn" id="btn-theme" title="Theme"></button><button class="btn" id="btn-lock" style="display:none" title="Lock NetMon now">🔒 Lock</button><button class="btn" id="btn-settings">⚙ Settings</button></div>
+</header>
+
+<main>
+  <div class="notice" id="notice"><div class="msg" id="notice-msg"></div><button class="btn sm" id="notice-btn" style="display:none">Open Settings</button></div>
+
+  <!-- ================= OVERVIEW ================= -->
+  <section class="tab on" id="t-overview">
+    <div class="cards">
+      <div class="card"><div class="k">Internet</div><div class="v" id="c-net">—</div><div class="s" id="c-net-s"></div></div>
+      <div class="card"><div class="k">Speed now<span class="livedot" id="livedot" title="Updates every 2 seconds"></span></div><div class="v" id="c-speed">—</div><div class="s" id="c-speed-s"></div></div>
+      <div class="card"><div class="k">Used today</div><div class="v" id="c-today">—</div><div class="s" id="c-today-s"></div></div>
+      <div class="card"><div class="k">This month</div><div class="v" id="c-month">—</div><div class="s" id="c-month-s"></div></div>
+      <div class="card"><div class="k">Devices online</div><div class="v" id="c-dev">—</div><div class="s" id="c-dev-s"></div></div>
+      <div class="card" id="ov-dsl" style="display:none"><div class="k">DSL line</div><div class="v" id="c-dsl">—</div><div class="s" id="c-dsl-s"></div></div>
+      <div class="card"><div class="k">Router load</div><div class="v" id="c-load">—</div><div class="s" id="c-load-s"></div>
+        <div class="mini"><span>CPU</span><div class="bar"><i id="b-cpu"></i></div><span>RAM</span><div class="bar"><i id="b-mem"></i></div></div></div>
+    </div>
+    <div class="grid">
+      <div>
+        <div class="card mb">
+          <div class="row"><h2>Live speed</h2><span class="seg" id="lrange"><button data-l="2">2 min</button><button data-l="5" class="on">5 min</button><button data-l="15">15 min</button></span></div>
+          <canvas id="livec" height="170"></canvas>
+          <div class="legend"><span><i style="background:var(--acc)"></i>Download (whole home)</span><span><i style="background:var(--up)"></i>Upload (whole home)</span><span><i style="background:var(--ok)"></i>This PC</span></div>
+        </div>
+        <div class="card mb">
+          <div class="row"><h2>Router CPU &amp; memory</h2><span class="seg" id="hrange"><button data-h="1">1 h</button><button data-h="24" class="on">24 h</button><button data-h="168">7 days</button></span></div>
+          <canvas id="healthc" height="150"></canvas>
+          <div class="legend" id="hlegend"><span><i style="background:var(--warn)"></i>CPU</span><span><i style="background:var(--up)"></i>Memory</span><span id="hstats"></span></div>
+        </div>
+        <div class="card mb" id="dsl-card" style="display:none">
+          <div class="row"><h2>DSL line</h2><span class="seg" id="drange"><button data-d="24" class="on">24 h</button><button data-d="168">7 days</button></span></div>
+          <canvas id="dslc" height="150"></canvas>
+          <div class="legend"><span><i style="background:var(--acc)"></i>Download sync (Mbps)</span><span><i style="background:var(--up)"></i>Upload sync (Mbps)</span><span><i style="background:var(--warn)"></i>Noise margin (dB, right)</span><span><i style="background:var(--bad)"></i>Line down</span><span id="dstats"></span></div>
+        </div>
+        <div class="card">
+          <div class="row"><h2>Data usage</h2>
+            <div><span class="seg" id="mode"><button data-m="internet" class="on">Internet</button><button data-m="devices">This PC</button></span>
+            <span class="seg" id="range" style="margin-left:6px"><button data-h="24" class="on">24 h</button><button data-h="168">7 days</button><button data-h="720">30 days</button></span></div>
+          </div>
+          <canvas id="usage" height="220"></canvas>
+          <div class="legend" id="legend"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card mb"><div class="row"><h2>Mesh</h2><button class="btn sm" data-go="mesh">Details</button></div><div id="mesh-mini"></div></div>
+        <div class="card mb"><div class="row"><h2>Online now</h2><button class="btn sm" data-go="devices">All devices</button></div><div id="online-mini"></div></div>
+        <div class="card"><div class="row"><h2>Recent activity</h2><button class="btn sm" data-go="activity">All</button></div><div id="events-mini"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= DEVICES ================= -->
+  <section class="tab" id="t-devices">
+    <div class="card">
+      <div class="row">
+        <div class="filters">
+          <span class="seg" id="dfilter"><button data-f="all" class="on">All</button><button data-f="online">Online</button><button data-f="untrusted">Not trusted</button><button data-f="new">New (7 days)</button></span>
+          <select class="f" id="dcat" style="width:auto;padding:5px 8px" title="Device type"><option value="">All types</option></select>
+          <input class="search" id="dsearch" placeholder="Search name, IP, MAC, maker…">
+        </div>
+        <div class="hint" style="margin:0">Click a device for its history and details.</div>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th></th><th>Name</th><th>Type</th><th>Maker</th><th>IP</th><th>Connection</th><th>Online today</th><th>Last seen</th><th>Trusted</th></tr></thead>
+        <tbody id="devs"></tbody>
+      </table></div>
+      <div class="hint" id="dev-hint"></div>
+    </div>
+    <div class="card" id="blocked-card" style="margin-top:14px;display:none"><h2>Blocked devices</h2><div id="blocked"></div>
+      <div class="hint" id="blocked-hint">These devices are on the router's Access Control block list: they can't use your network or the internet until you unblock them.</div></div>
+  </section>
+
+  <!-- ================= ANALYTICS ================= -->
+  <section class="tab" id="t-analytics">
+    <div class="row"><h2 style="font-size:16px">Analytics</h2><span class="seg" id="arange"><button data-d="1" class="on">24 h</button><button data-d="7">7 days</button><button data-d="30">30 days</button></span></div>
+    <div class="kpi" id="akpi"></div>
+    <div class="card mb">
+      <div class="row"><h2>Who was online</h2><span class="hint" style="margin:0">Green = connected. Click a name for details.</span></div>
+      <div class="gantt" id="gantt"></div>
+    </div>
+    <div class="grid2 mb">
+      <div class="card"><h2>Most connected</h2><div id="rank-online"></div></div>
+      <div class="card"><h2>Least stable (disconnects)</h2><div id="rank-flaky"></div></div>
+    </div>
+    <div class="grid2 mb">
+      <div class="card"><h2>Devices online over time</h2><canvas id="clientsc" height="170"></canvas></div>
+      <div class="card"><h2>Busiest hours (internet usage by hour of day)</h2><canvas id="hoursc" height="170"></canvas></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>Internet outages</h2><div id="outages"></div></div>
+      <div class="card"><h2>New devices</h2><div id="newdevs"></div></div>
+    </div>
+  </section>
+
+  <!-- ================= MESH ================= -->
+  <section class="tab" id="t-mesh">
+    <div class="grid">
+      <div>
+        <div class="card mb"><h2>Mesh network</h2><div id="mesh"></div><div class="hint" id="mesh-hint"></div></div>
+        <div class="card"><div class="row"><h2>Extender connection history</h2><span class="seg" id="mrange"><button data-d="1" class="on">24 h</button><button data-d="7">7 days</button></span></div><div class="gantt" id="mgantt"></div></div>
+      </div>
+      <div><div class="card mb"><h2>Extender stability</h2><div id="mstats"></div></div>
+        <div class="card"><div class="row"><h2>Extender health</h2><span class="seg" id="mhrange"><button data-h="24" class="on">24 h</button><button data-h="168">7 days</button><button data-h="720">30 days</button></span></div><div id="mhealth"></div>
+          <div class="hint">NetMon checks each extender at its confirmed address by opening a connection to its web page, without logging in or sending a password. A drop is two missed checks in a row after it had answered.</div></div></div>
+    </div>
+    <div class="card" style="margin-top:14px"><div class="row"><h2>Wi-Fi channels</h2><button class="btn sm" id="wifi-scan">Scan now</button></div><div id="wifi"></div>
+      <div class="hint">NetMon lists the Wi-Fi networks this PC can hear and suggests the least crowded channel for each band. To change it, open your router's wireless settings (2.4 GHz or 5 GHz → Channel) and pick the suggested channel; the extenders follow the router. NetMon never changes router settings. The scan is made where this PC is, so the router may hear a little differently.</div></div>
+  </section>
+
+  <!-- ================= FAMILY (3.14.0) ================= -->
+  <section class="tab" id="t-family">
+    <div class="card mb"><div class="row"><h2>Family</h2>
+      <span><input class="search" id="fam-name" maxlength="40" placeholder="Name of a family member"> <button class="btn sm primary" id="fam-add">Add person</button></span></div>
+      <div class="hint">Add the people in your home, then give each device to its owner here or in a device's details. Each person's card shows whether they're online now, their devices, today's data and when they were last seen.</div>
+      <div class="result" id="fam-res"></div></div>
+    <div class="fam" id="fam"></div>
+    <div class="card" style="margin-top:14px"><div class="row"><h2>Devices without an owner</h2><span class="hint" style="margin:0" id="fam-un"></span></div><div id="fam-unl"></div></div>
+  </section>
+
+  <!-- ================= MAP (3.14.0) ================= -->
+  <section class="tab" id="t-map">
+    <div class="card"><div class="row"><h2>Network map</h2>
+      <span class="seg" id="mapf"><button data-m="online" class="on">Online now</button><button data-m="all">Last 24 hours</button></span></div>
+      <div class="hint">Built from everything NetMon has seen: the internet, your router, each extender and the devices behind them. A dashed line is Wi-Fi, a solid line is cable. Click a device for its details.</div>
+      <div id="mapbox"></div><div class="hint" id="map-hint"></div></div>
+  </section>
+
+  <!-- ================= ACTIVITY ================= -->
+  <section class="tab" id="t-activity">
+    <div class="card">
+      <div class="row"><span class="seg" id="efilter"><button data-k="all" class="on">All</button><button data-k="dev">Devices</button><button data-k="net">Internet</button><button data-k="mesh">Mesh</button><button data-k="sys">System</button></span>
+        <input class="search" id="esearch" placeholder="Search activity…"></div>
+      <div class="row" style="margin-top:6px"><span class="hint" style="margin:0">Export the activity log to a file in your Downloads folder:</span>
+        <span><select class="f" style="width:auto;padding:4px 8px" id="ex-days"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="0">All</option></select>
+        <select class="f" style="width:auto;padding:4px 8px" id="ex-fmt"><option value="csv">CSV (Excel)</option><option value="json">JSON</option></select>
+        <button class="btn sm" id="ex-go">Export</button></span></div>
+      <div class="result" id="ex-res"></div>
+      <div id="events"></div>
+    </div>
+  </section>
+</main>
+
+<footer><span id="footer">NetMon</span> · <span>Developed by MHosni</span></footer>
+
+<!-- mini window (3.14.0): opened from the tray as a small always-on-top card -->
+<div id="mini">
+  <div class="mr"><span>Internet</span><b id="mi-net">—</b></div>
+  <div class="mr"><span>Speed now</span><b id="mi-speed">—</b></div>
+  <div class="mr"><span>Devices online</span><b id="mi-dev">—</b></div>
+  <div class="mr"><span>Extenders online</span><b id="mi-ext">—</b></div>
+  <div class="mr" id="mi-dslrow"><span>DSL line</span><b id="mi-dsl">—</b></div>
+  <button class="btn sm" id="mi-open">Open NetMon</button>
+</div>
+
+<!-- device drawer -->
+<div id="drawer">
+  <button class="btn sm x" id="dclose">✕</button>
+  <input class="nm" id="d-name" title="Rename, then press Enter"><span class="saved" id="d-saved">✓ saved</span>
+  <div id="d-tags" style="margin-top:6px"></div>
+  <div class="kv" id="d-kv"></div>
+  <label class="chk"><input type="checkbox" id="d-trusted"> Trusted (I know this device)</label>
+  <label class="chk"><input type="checkbox" id="d-watch"> Watch (notify me if it's offline too long)</label>
+  <label class="chk"><input type="checkbox" id="d-mesh"> This is a mesh extender / access point</label>
+  <label class="l" for="d-cat">Device type</label><select class="f" id="d-cat"></select>
+  <label class="l" for="d-owner">Belongs to</label><select class="f" id="d-owner"></select>
+  <div class="stats" id="d-stats"></div>
+  <h2 style="margin-top:16px">Last 7 days</h2>
+  <div id="d-week"></div>
+  <h2 style="margin-top:16px">Usual hours online</h2>
+  <canvas id="d-hours" height="110"></canvas>
+  <div class="hint">How often this device was connected at each hour of the day, over the last 7 days.</div>
+  <h2 style="margin-top:16px">History</h2>
+  <div id="d-events"></div>
+  <div style="margin-top:16px"><button class="btn sm" id="d-block">Block</button> <button class="btn sm" id="d-forget" style="display:none">Forget this device</button>
+    <div class="hint" id="d-block-hint"></div></div>
+</div>
+
+<div id="toast"></div>
+<div id="lockscr"><div class="box">
+  <div style="width:64px;height:64px;margin:0 auto 10px" id="lk-logo"></div>
+  <h2 id="lk-title" style="text-align:center">NetMon is locked</h2>
+  <div id="lk-text" class="hint" style="text-align:center;margin-bottom:12px">Enter your PIN to open the dashboard.</div>
+  <div id="lk-form"><input class="f" id="lk-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" maxlength="64">
+  <div class="result" id="lk-res"></div>
+  <div class="actions" style="justify-content:center"><button class="btn primary" id="lk-go">Unlock</button></div></div>
+</div></div>
+<div id="pinbox"><div class="box">
+  <h2>🔒 PIN required</h2><div class="hint" id="pb-text"></div>
+  <input class="f" id="pb-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" maxlength="64" style="margin-top:12px">
+  <div class="result" id="pb-res"></div>
+  <div class="actions"><button class="btn" id="pb-no">Cancel</button><button class="btn primary" id="pb-go">Continue</button></div>
+</div></div>
+<div id="confirm"><div class="box"><h2 id="cf-title"></h2><div id="cf-text" style="color:var(--mute);font-size:13px;line-height:1.5"></div>
+  <input id="cf-input" class="search" style="display:none;margin-top:12px;width:100%;box-sizing:border-box" maxlength="15" autocomplete="off" spellcheck="false">
+  <div class="actions"><button class="btn" id="cf-no">Cancel</button><button class="btn danger" id="cf-yes">Restart</button></div></div></div>
+
+<!-- settings -->
+<div id="ovl"><div class="box">
+  <h2>Settings <span class="ver" id="s-ver"></span></h2>
+  <div class="hint">NetMon signs in to your router regularly to read the list of connected devices.</div>
+  <label class="l" for="s-lang">Language / اللغة</label>
+  <select class="f" id="s-lang"><option value="en">English</option><option value="ar">العربية</option></select>
+  <label class="l">Appearance</label>
+  <span class="seg" id="s-theme"><button data-v="system">🖥 System</button><button data-v="light">☀ Light</button><button data-v="dark">☾ Dark</button></span>
+  <div class="hint">Changes straight away and is remembered. "System" follows your Windows light/dark setting.</div>
+  <label class="l" for="s-host">Router address</label><input class="f" id="s-host" placeholder="192.168.0.1">
+  <label class="l" for="s-type">Router type</label>
+  <div style="display:flex;gap:8px"><select class="f" id="s-type" style="flex:1"></select><button class="btn" id="s-detect" type="button">Detect</button></div>
+  <div class="hint" id="s-typehint"></div>
+  <div class="result" id="s-detres"></div>
+  <div id="s-login">
+    <label class="l" for="s-user">Router username</label><input class="f" id="s-user" placeholder="admin">
+    <label class="l" for="s-pass">Router password</label><input class="f" id="s-pass" type="password" autocomplete="off">
+    <label class="chk" id="s-sslrow"><input type="checkbox" id="s-ssl"> Encrypted connection to the router (ASUS HTTPS / MikroTik API-SSL)</label>
+    <div class="hint">Use the router's <b>local admin</b> login. It's stored in Windows Credential Manager, and only ever sent to your router.</div>
+  </div>
+  <label class="l">Mesh extenders</label>
+  <label class="chk"><input type="checkbox" id="s-extread"> Show the devices connected to each extender (Mesh tab)</label>
+  <div id="s-epws"></div>
+  <label class="l" for="s-epass">Password for all extenders (used when an extender has none of its own)</label><input class="f" id="s-epass" type="password" autocomplete="off">
+  <div class="hint">NetMon signs in to each extender at its confirmed address (Mesh tab → Set address) every 2 minutes with
+  that extender's password, never the router's. If an extender signs in with a TP-Link ID (cloud account), enter that
+  TP-Link ID's password. The Restart button uses the same password (and falls back to the router's when there is none).</div>
+  <details><summary>Notifications &amp; more</summary>
+    <label class="chk"><input type="checkbox" id="s-nnew"> Notify me when a new device joins</label>
+    <label class="chk"><input type="checkbox" id="s-nnet"> Notify me when the internet goes down or comes back</label>
+    <label class="chk"><input type="checkbox" id="s-nmesh"> Notify me when a mesh extender disconnects or reconnects</label>
+    <label class="chk"><input type="checkbox" id="s-ndsl"> Notify me when the DSL line drops, comes back or its noise margin is low</label>
+    <label class="chk"><input type="checkbox" id="s-nmeshh"> Notify me when an extender is unstable (keeps dropping, or it and the router disagree)</label>
+    <label class="l" for="s-mdrop">Extender keeps dropping: warn after this many drops in an hour (2–20)</label><input class="f" id="s-mdrop" type="number" min="2" max="20" step="1">
+    <label class="l" for="s-qstart">Quiet hours for extender notifications (from – to; leave empty for off)</label>
+    <div style="display:flex;gap:8px"><input class="f" id="s-qstart" type="time" aria-label="Quiet hours start"><input class="f" id="s-qend" type="time" aria-label="Quiet hours end"></div>
+    <div class="hint">During quiet hours, and while an extender is snoozed (Mesh tab), its warnings are still listed on the Activity tab, just without a Windows notification.</div>
+    <label class="chk"><input type="checkbox" id="s-autostart"> Start NetMon when I sign in to Windows</label>
+    <div class="hint" id="s-autohint">Takes effect at once (asks for the PIN if you set one).</div>
+    <label class="chk"><input type="checkbox" id="s-wifiauto"> Scan Wi-Fi channels automatically (every 30 minutes)</label>
+    <div class="hint">The channel suggestion on the Mesh tab then uses the last 24 hours of scans instead of one.</div>
+    <label class="l" for="s-watch">Watched devices: notify after offline for (minutes, 0 = off)</label><input class="f" id="s-watch" type="number" min="0" max="1440">
+    <label class="l" for="s-acpu">Notify when router CPU stays at or above (% for 5 minutes, 0 = off)</label><input class="f" id="s-acpu" type="number" min="0" max="100">
+    <label class="l" for="s-amem">Notify when router memory stays at or above (% for 5 minutes, 0 = off)</label><input class="f" id="s-amem" type="number" min="0" max="100">
+    <div class="hint">High memory use is normal for many routers (it's used as cache); only a sustained 95%+ usually matters.</div>
+    <label class="l" for="s-poll">Check the device list every (seconds, 20–600)</label><input class="f" id="s-poll" type="number" min="20" max="600">
+    <div class="hint">Speed and usage update every 2 seconds regardless. Each device-list check is a router login, so very short intervals may log you out of the router's web page more often.</div>
+  </details>
+  <details id="s-secdet"><summary>Security</summary>
+    <div class="sec">
+      <div id="sec-status" style="font-size:13px"></div>
+      <div id="sec-pinform" style="display:none">
+        <label class="l" for="sec-new">New PIN (at least 6 characters)</label><input class="f" id="sec-new" type="password" autocomplete="new-password" maxlength="64">
+        <label class="l" for="sec-new2">Repeat the new PIN</label><input class="f" id="sec-new2" type="password" autocomplete="new-password" maxlength="64">
+        <div class="actions" style="margin-top:10px"><button class="btn sm" id="sec-cancel">Cancel</button><button class="btn sm primary" id="sec-save">Save PIN</button></div>
+      </div>
+      <div class="acts" id="sec-btns" style="margin-top:8px"><button class="btn sm" id="sec-set">Set a PIN</button><button class="btn sm" id="sec-remove">Remove PIN</button></div>
+      <label class="chk"><input type="checkbox" id="sec-lock"> Ask for the PIN when opening NetMon</label>
+      <label class="l" for="sec-min">Lock automatically after this many minutes without use</label><input class="f" id="sec-min" type="number" min="1" max="240">
+      <div class="hint">With a PIN, NetMon also asks for it before restarts, changing settings or deleting a device (once every 5 minutes).</div>
+    </div>
+  </details>
+  <div class="result" id="s-result"></div>
+  <label class="l">Mini window</label>
+  <label class="chk"><input type="checkbox" id="s-minitop"> Keep the mini window above other windows</label>
+  <label class="chk"><input type="checkbox" id="s-ministart"> Open the mini window when NetMon starts</label>
+  <div class="hint">Open it from the NetMon tray icon → Mini window. It shows the internet, speed, devices, extenders and DSL line.</div>
+  <div class="credit">Developed by MHosni</div>
+  <div class="actions"><button class="btn" id="s-cancel">Close</button><button class="btn" id="s-saveonly">Save</button><button class="btn primary" id="s-save">Save &amp; test connection</button></div>
+</div></div>
+
+<script nonce="__NONCE__">
+// Session token: handed to NetMon's own window in the URL #fragment (never sent to the server in the URL,
+// never stored). Every API call sends it in a header.
+const TOKEN = (location.hash.match(/[#&]t=([A-Za-z0-9_-]{20,})/)||[])[1] || "";
+const COLORS = ["#4c9aff","#3fb950","#d29922","#bc8cff","#f778ba","#39c5cf","#ff9a6b","#a5d6ff","#7ee787","#8b98a5"];
+const $ = id => document.getElementById(id);
+// ---------------- theme (dark / light / follow Windows)
+const C = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const mqLight = window.matchMedia("(prefers-color-scheme: light)");
+let themePref = ["system","light","dark"].includes(document.documentElement.dataset.themePref) ? document.documentElement.dataset.themePref : "system";
+function applyTheme(){ document.documentElement.dataset.theme = themePref==="system" ? (mqLight.matches?"light":"dark") : themePref; }
+applyTheme();
+let S = null, names = {}, tab = "overview", autoOpened = false;
+let hours = 24, mode = "internet", live = [], liveSince = 0, liveMin = 5;
+let dFilter = "all", eFilter = "all", aDays = 1, mDays = 1, drawerMac = null, drawerEditing = false;
+const CONN = {HOST_2G:"Wi-Fi 2.4 GHz",HOST_5G:"Wi-Fi 5 GHz",GUEST_2G:"Guest Wi-Fi 2.4",GUEST_5G:"Guest Wi-Fi 5",WIRED:"Cable",WIFI:"Wi-Fi"};
+const BAND = {HOST_2G:"2.4 GHz",HOST_5G:"5 GHz",GUEST_2G:"2.4 GHz",GUEST_5G:"5 GHz",WIRED:"cable"};
+
+function fb(n){n=+n||0;const u=["B","KB","MB","GB","TB"];let i=0;while(n>=1024&&i<4){n/=1024;i++}return (i?n.toFixed(1):n.toFixed(0))+" "+u[i]}
+function fbps(n){if(n==null)return "—";const b=n*8;if(b>=1e6)return (b/1e6).toFixed(1)+" Mbps";if(b>=1e3)return (b/1e3).toFixed(0)+" kbps";return b.toFixed(0)+" bps"}
+function fdur(s){s=Math.round(s||0);if(s<60)return s+" s";const m=Math.round(s/60);if(m<60)return m+" min";const h=Math.floor(m/60),r=m%60;if(h<48)return h+" h"+(r?" "+r+" min":"");return Math.round(h/24)+" days"}
+function ago(ts,now){const s=(now||Date.now()/1000)-ts;if(s<90)return "just now";if(s<3600)return Math.round(s/60)+" min ago";if(s<86400)return Math.round(s/3600)+" h ago";return new Date(ts*1000).toLocaleDateString()}
+function fdt(ts){const d=new Date(ts*1000),t=new Date();return d.toDateString()===t.toDateString()? d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) : d.toLocaleDateString([], {day:"numeric",month:"short"})+" "+d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}
+function el(tag, attrs={}, ...kids){const e=document.createElement(tag);for(const[k,v] of Object.entries(attrs)){if(v==null)continue;if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v)}for(const c of kids)if(c!=null&&c!==false)e.append(c);return e}
+
+// ---------------- language (3.14.0): English text in the page is the key; Arabic from I18N.ar
+const LANG = document.documentElement.dataset.langPref==="ar" ? "ar" : "en";
+const I18N = {ar: {
+"15 min":"15 دقيقة",
+"2 min":"دقيقتان",
+"30 days":"30 يومًا",
+"5 min":"5 دقائق",
+"7 days":"7 أيام",
+"24 h":"24 ساعة",
+"Activity":"النشاط",
+"Add person":"إضافة شخص",
+"Add the people in your home, then give each device to its owner here or in a device's details. Each person's card shows whether they're online now, their devices, today's data and when they were last seen.":"أضف أفراد منزلك، ثم اربط كل جهاز بصاحبه هنا أو من تفاصيل الجهاز. تعرض بطاقة كل شخص هل هو متصل الآن، وأجهزته، وبيانات اليوم، وآخر ظهور له.",
+"All":"الكل",
+"All devices":"كل الأجهزة",
+"All types":"كل الأنواع",
+"Analytics":"التحليلات",
+"Appearance":"المظهر",
+"Ask for the PIN when opening NetMon":"اطلب رمز PIN عند فتح NetMon",
+"Belongs to":"يخص",
+"Block":"حظر",
+"Unblock":"إلغاء الحظر",
+"Blocked devices":"الأجهزة المحظورة",
+"Built from everything NetMon has seen: the internet, your router, each extender and the devices behind them. A dashed line is Wi-Fi, a solid line is cable. Click a device for its details.":"مبنية من كل ما رآه NetMon: الإنترنت والراوتر وكل موسّع والأجهزة المتصلة به. الخط المتقطع يعني Wi-Fi والخط المتصل يعني كابل. انقر على جهاز لعرض تفاصيله.",
+"Busiest hours (internet usage by hour of day)":"أكثر الساعات ازدحامًا (استخدام الإنترنت حسب ساعة اليوم)",
+"CSV (Excel)":"CSV (إكسل)",
+"Cancel":"إلغاء",
+"Changes straight away and is remembered. \"System\" follows your Windows light/dark setting.":"يتغير فورًا ويُحفظ. خيار \"النظام\" يتبع إعداد Windows الفاتح/الداكن.",
+"Check the device list every (seconds, 20–600)":"فحص قائمة الأجهزة كل (ثانية، 20–600)",
+"Click a device for its history and details.":"انقر على جهاز لعرض سجله وتفاصيله.",
+"Close":"إغلاق",
+"Connection":"الاتصال",
+"Continue":"متابعة",
+"DSL line":"خط DSL",
+"Data usage":"استهلاك البيانات",
+"Details":"التفاصيل",
+"Detect":"اكتشاف",
+"Developed by MHosni":"تطوير MHosni",
+"Device type":"نوع الجهاز",
+"Devices":"الأجهزة",
+"Devices online":"الأجهزة المتصلة",
+"Devices online over time":"الأجهزة المتصلة عبر الوقت",
+"Devices without an owner":"أجهزة بلا مالك",
+"Download (whole home)":"التنزيل (المنزل كله)",
+"Download sync (Mbps)":"سرعة التنزيل المتزامنة (Mbps)",
+"During quiet hours, and while an extender is snoozed (Mesh tab), its warnings are still listed on the Activity tab, just without a Windows notification.":"خلال ساعات الهدوء، وأثناء إيقاف تنبيهات موسّع مؤقتًا (تبويب الشبكة المتداخلة)، تظل تحذيراته مدرجة في تبويب النشاط لكن دون إشعار Windows.",
+"Encrypted connection to the router (ASUS HTTPS / MikroTik API-SSL)":"اتصال مشفر بالراوتر (ASUS HTTPS / MikroTik API-SSL)",
+"English":"English",
+"العربية":"العربية",
+"Enter your PIN to open the dashboard.":"أدخل رمز PIN لفتح لوحة التحكم.",
+"Export":"تصدير",
+"Export the activity log to a file in your Downloads folder:":"تصدير سجل النشاط إلى ملف في مجلد التنزيلات:",
+"Extender connection history":"سجل اتصال الموسّعات",
+"Extender health":"صحة الموسّعات",
+"Extender keeps dropping: warn after this many drops in an hour (2–20)":"الموسّع ينقطع باستمرار: حذّر بعد هذا العدد من الانقطاعات في الساعة (2–20)",
+"Extender stability":"ثبات الموسّعات",
+"Extenders online":"الموسّعات المتصلة",
+"Family":"العائلة",
+"Forget this device":"انسَ هذا الجهاز",
+"Green = connected. Click a name for details.":"الأخضر = متصل. انقر على اسم لعرض التفاصيل.",
+"High memory use is normal for many routers (it's used as cache); only a sustained 95%+ usually matters.":"ارتفاع استخدام الذاكرة طبيعي في كثير من أجهزة الراوتر (تُستخدم كذاكرة مؤقتة)؛ عادةً لا يهم إلا بقاؤها فوق 95%.",
+"History":"السجل",
+"Home Network":"الشبكة المنزلية",
+"How often this device was connected at each hour of the day, over the last 7 days.":"عدد مرات اتصال هذا الجهاز في كل ساعة من اليوم خلال آخر 7 أيام.",
+"Internet":"الإنترنت",
+"Internet outages":"انقطاعات الإنترنت",
+"Keep the mini window above other windows":"أبقِ النافذة المصغرة فوق النوافذ الأخرى",
+"Language / اللغة":"Language / اللغة",
+"Last 24 hours":"آخر 24 ساعة",
+"Last 30 days":"آخر 30 يومًا",
+"Last 7 days":"آخر 7 أيام",
+"Last 90 days":"آخر 90 يومًا",
+"Last seen":"آخر ظهور",
+"Least stable (disconnects)":"الأقل ثباتًا (الانقطاعات)",
+"Line down":"الخط منقطع",
+"Live speed":"السرعة المباشرة",
+"Lock NetMon now":"اقفل NetMon الآن",
+"Lock automatically after this many minutes without use":"اقفل تلقائيًا بعد هذا العدد من الدقائق دون استخدام",
+"Maker":"الشركة المصنعة",
+"Map":"الخريطة",
+"Memory":"الذاكرة",
+"Mesh":"الشبكة المتداخلة",
+"Mesh extenders":"موسّعات الشبكة",
+"Mesh network":"الشبكة المتداخلة",
+"Mini window":"النافذة المصغرة",
+"Most connected":"الأكثر اتصالًا",
+"Name":"الاسم",
+"Name of a family member":"اسم أحد أفراد العائلة",
+"NetMon checks each extender at its confirmed address by opening a connection to its web page, without logging in or sending a password. A drop is two missed checks in a row after it had answered.":"يفحص NetMon كل موسّع على عنوانه المؤكد بفتح اتصال بصفحته، دون تسجيل الدخول أو إرسال كلمة مرور. يُحتسب الانقطاع عند فشل فحصين متتاليين بعد أن كان يستجيب.",
+"NetMon is locked":"NetMon مقفل",
+"NetMon lists the Wi-Fi networks this PC can hear and suggests the least crowded channel for each band. To change it, open your router's wireless settings (2.4 GHz or 5 GHz → Channel) and pick the suggested channel; the extenders follow the router. NetMon never changes router settings. The scan is made where this PC is, so the router may hear a little differently.":"يعرض NetMon شبكات Wi-Fi التي يلتقطها هذا الكمبيوتر ويقترح أقل قناة ازدحامًا لكل نطاق. لتغييرها، افتح إعدادات اللاسلكي في الراوتر (2.4 GHz أو 5 GHz ← القناة) واختر القناة المقترحة؛ والموسّعات تتبع الراوتر. لا يغيّر NetMon إعدادات الراوتر أبدًا. يتم الفحص من مكان هذا الكمبيوتر، لذا قد يلتقط الراوتر شيئًا مختلفًا قليلًا.",
+"NetMon signs in to each extender at its confirmed address (Mesh tab → Set address) every 2 minutes with that extender's password, never the router's. If an extender signs in with a TP-Link ID (cloud account), enter that TP-Link ID's password. The Restart button uses the same password (and falls back to the router's when there is none).":"يسجّل NetMon الدخول إلى كل موسّع على عنوانه المؤكد (تبويب الشبكة المتداخلة ← تعيين العنوان) كل دقيقتين بكلمة مرور ذلك الموسّع، وليس كلمة مرور الراوتر. إذا كان الموسّع يسجّل الدخول بحساب TP-Link ID (حساب سحابي)، فأدخل كلمة مرور ذلك الحساب. يستخدم زر إعادة التشغيل كلمة المرور نفسها (ويرجع إلى كلمة مرور الراوتر عند عدم وجودها).",
+"NetMon signs in to your router regularly to read the list of connected devices.":"يسجّل NetMon الدخول إلى الراوتر بانتظام لقراءة قائمة الأجهزة المتصلة.",
+"NetMon version":"إصدار NetMon",
+"Network map":"خريطة الشبكة",
+"New (7 days)":"جديدة (7 أيام)",
+"New PIN (at least 6 characters)":"رمز PIN جديد (6 أحرف على الأقل)",
+"New devices":"الأجهزة الجديدة",
+"Noise margin (dB, right)":"هامش الضوضاء (dB، يمين)",
+"Not trusted":"غير موثوق",
+"Notifications & more":"الإشعارات والمزيد",
+"Notify me when a mesh extender disconnects or reconnects":"أعلمني عند انقطاع موسّع الشبكة أو عودته",
+"Notify me when a new device joins":"أعلمني عند انضمام جهاز جديد",
+"Notify me when an extender is unstable (keeps dropping, or it and the router disagree)":"أعلمني عندما يكون الموسّع غير مستقر (ينقطع باستمرار، أو يختلف مع الراوتر)",
+"Notify me when the DSL line drops, comes back or its noise margin is low":"أعلمني عند انقطاع خط DSL أو عودته أو انخفاض هامش الضوضاء",
+"Notify me when the internet goes down or comes back":"أعلمني عند انقطاع الإنترنت أو عودته",
+"Notify when router CPU stays at or above (% for 5 minutes, 0 = off)":"أعلمني عندما يبقى معالج الراوتر عند أو فوق (% لمدة 5 دقائق، 0 = إيقاف)",
+"Notify when router memory stays at or above (% for 5 minutes, 0 = off)":"أعلمني عندما تبقى ذاكرة الراوتر عند أو فوق (% لمدة 5 دقائق، 0 = إيقاف)",
+"Online":"متصل",
+"Online now":"متصل الآن",
+"Online today":"مدة الاتصال اليوم",
+"Open NetMon":"افتح NetMon",
+"Open Settings":"افتح الإعدادات",
+"Open it from the NetMon tray icon → Mini window. It shows the internet, speed, devices, extenders and DSL line.":"افتحها من أيقونة NetMon في شريط المهام ← النافذة المصغرة. تعرض الإنترنت والسرعة والأجهزة والموسّعات وخط DSL.",
+"Open the mini window when NetMon starts":"افتح النافذة المصغرة عند بدء NetMon",
+"Overview":"نظرة عامة",
+"Password for all extenders (used when an extender has none of its own)":"كلمة مرور لكل الموسّعات (تُستخدم عندما لا يكون للموسّع كلمة مرور خاصة)",
+"Quiet hours for extender notifications (from – to; leave empty for off)":"ساعات الهدوء لإشعارات الموسّعات (من – إلى؛ اتركها فارغة للإيقاف)",
+"Recent activity":"النشاط الأخير",
+"Remove PIN":"إزالة رمز PIN",
+"Rename, then press Enter":"غيّر الاسم ثم اضغط Enter",
+"Repeat the new PIN":"كرر رمز PIN الجديد",
+"Restart":"إعادة التشغيل",
+"Router CPU & memory":"معالج الراوتر وذاكرته",
+"Router address":"عنوان الراوتر",
+"Router load":"حمل الراوتر",
+"Router password":"كلمة مرور الراوتر",
+"Router type":"نوع الراوتر",
+"Router username":"اسم مستخدم الراوتر",
+"Save":"حفظ",
+"Save & test connection":"حفظ واختبار الاتصال",
+"Save PIN":"حفظ رمز PIN",
+"Scan Wi-Fi channels automatically (every 30 minutes)":"افحص قنوات Wi-Fi تلقائيًا (كل 30 دقيقة)",
+"Scan now":"افحص الآن",
+"Scanning…":"جارٍ الفحص…",
+"Search activity…":"ابحث في النشاط…",
+"Search name, IP, MAC, maker…":"ابحث بالاسم أو IP أو MAC أو الشركة…",
+"Security":"الأمان",
+"Set a PIN":"تعيين رمز PIN",
+"Settings":"الإعدادات",
+"Show the devices connected to each extender (Mesh tab)":"اعرض الأجهزة المتصلة بكل موسّع (تبويب الشبكة المتداخلة)",
+"Speed and usage update every 2 seconds regardless. Each device-list check is a router login, so very short intervals may log you out of the router's web page more often.":"تتحدّث السرعة والاستهلاك كل ثانيتين في جميع الأحوال. كل فحص لقائمة الأجهزة يعني تسجيل دخول إلى الراوتر، لذا قد تؤدي الفترات القصيرة جدًا إلى خروجك من صفحة الراوتر أكثر.",
+"Speed now":"السرعة الآن",
+"Start NetMon when I sign in to Windows":"شغّل NetMon عند تسجيل دخولي إلى Windows",
+"Starting…":"جارٍ البدء…",
+"System":"النظام",
+"Takes effect at once (asks for the PIN if you set one).":"يسري فورًا (يطلب رمز PIN إن كنت قد عيّنته).",
+"The channel suggestion on the Mesh tab then uses the last 24 hours of scans instead of one.":"عندها يعتمد اقتراح القناة في تبويب الشبكة المتداخلة على فحوص آخر 24 ساعة بدلًا من فحص واحد.",
+"Theme":"السمة",
+"These devices are on the router's Access Control block list: they can't use your network or the internet until you unblock them.":"هذه الأجهزة في قائمة الحظر في التحكم بالوصول على الراوتر: لا يمكنها استخدام شبكتك أو الإنترنت حتى تلغي حظرها.",
+"This PC":"هذا الكمبيوتر",
+"This is a mesh extender / access point":"هذا موسّع شبكة / نقطة وصول",
+"This month":"هذا الشهر",
+"Trusted":"موثوق",
+"Trusted (I know this device)":"موثوق (أعرف هذا الجهاز)",
+"Type":"النوع",
+"Unlock":"فتح القفل",
+"Updates every 2 seconds":"يتحدّث كل ثانيتين",
+"Upload (whole home)":"الرفع (المنزل كله)",
+"Upload sync (Mbps)":"سرعة الرفع المتزامنة (Mbps)",
+"Use the router's":"استخدم بيانات",
+"Used today":"المستهلك اليوم",
+"Usual hours online":"ساعات الاتصال المعتادة",
+"Watch (notify me if it's offline too long)":"مراقبة (أعلمني إذا ظل غير متصل طويلًا)",
+"Watched devices: notify after offline for (minutes, 0 = off)":"الأجهزة المراقَبة: أعلمني بعد انقطاعها لمدة (دقائق، 0 = إيقاف)",
+"Who was online":"من كان متصلًا",
+"Wi-Fi channels":"قنوات Wi-Fi",
+"With a PIN, NetMon also asks for it before restarts, changing settings or deleting a device (once every 5 minutes).":"مع رمز PIN، يطلبه NetMon أيضًا قبل إعادة التشغيل أو تغيير الإعدادات أو حذف جهاز (مرة كل 5 دقائق).",
+"local admin":"المسؤول المحلي",
+"login. It's stored in Windows Credential Manager, and only ever sent to your router.":"لتسجيل الدخول. تُحفظ في مدير بيانات اعتماد Windows ولا تُرسل إلا إلى الراوتر.",
+"Light":"فاتح",
+"Dark":"داكن",
+"saved":"تم الحفظ",
+"Lock":"قفل",
+"PIN required":"رمز PIN مطلوب",
+"(main router)":"(الراوتر الرئيسي)",
+"Automatic (NetMon guesses)":"تلقائي (يخمّنه NetMon)",
+"Saved.":"تم الحفظ.",
+"Not saved.":"لم يُحفظ.",
+"Nobody":"لا أحد",
+"No family members yet. Add the first one above.":"لا يوجد أفراد عائلة بعد. أضف أول فرد في الأعلى.",
+"of":"من",
+"devices online":"أجهزة متصلة",
+"today":"اليوم",
+"last seen":"آخر ظهور",
+"No devices yet: give one to this person from the list below.":"لا توجد أجهزة بعد: اربط جهازًا بهذا الشخص من القائمة أدناه.",
+"Rename":"إعادة تسمية",
+"Remove":"إزالة",
+"Offline":"غير متصل",
+"devices":"أجهزة",
+"Add a person first":"أضف شخصًا أولًا",
+"Every device has an owner.":"لكل جهاز مالك.",
+"Enter the new name.":"أدخل الاسم الجديد.",
+"Their devices stay in NetMon without an owner.":"تبقى أجهزته في NetMon بلا مالك.",
+"this PC":"هذا الكمبيوتر",
+"online":"متصل",
+"offline":"غير متصل",
+"extenders":"موسّعات",
+"Down":"منقطع",
+"new":"جديد",
+"private address":"عنوان خاص",
+"blocked":"محظور",
+"Computer":"كمبيوتر",
+"Game console":"جهاز ألعاب",
+"TV":"تلفاز",
+"Extender":"موسّع",
+"Router":"راوتر",
+"iPhone":"iPhone",
+"Android phone":"هاتف Android",
+"Tablet":"جهاز لوحي",
+"Apple Watch":"Apple Watch",
+"Android watch":"ساعة Android",
+"Washer":"غسالة",
+"Air purifier":"منقي هواء",
+"Refrigerator":"ثلاجة",
+"Smart device":"جهاز ذكي",
+"Other":"أخرى",
+"Computers":"أجهزة الكمبيوتر",
+"Gaming":"الألعاب",
+"Network":"الشبكة",
+"Phones":"الهواتف",
+"Tablets":"الأجهزة اللوحية",
+"Watches":"الساعات",
+"Smart home":"المنزل الذكي",
+"Nothing here.":"لا يوجد شيء هنا.",
+"No events yet.":"لا توجد أحداث بعد.",
+"just now":"الآن",
+"Today":"اليوم",
+"upload":"رفع",
+"No devices match.":"لا توجد أجهزة مطابقة.",
+"Waiting for the router…":"في انتظار الراوتر…",
+"not readable":"لا يمكن قراءته",
+"Device name":"اسم الجهاز",
+"IP address":"عنوان IP",
+"MAC address":"عنوان MAC",
+"First seen":"أول ظهور",
+"Connections":"الاتصالات",
+"Longest connection":"أطول اتصال",
+"Data today":"بيانات اليوم",
+"Online, 7 days":"الاتصال خلال 7 أيام",
+"no disconnects":"لا انقطاعات",
+"Yes":"نعم",
+"No":"لا",
+"Internet is down":"الإنترنت منقطع"
+}};
+function T(s){ if(LANG!=="ar"||s==null) return s; const k=String(s), t=I18N.ar[k]; if(t) return t;
+  const m=k.match(/^(\s*[^\p{L}\p{N}]*\s*)(.*?)(\s*[^\p{L}\p{N})]*\s*)$/su); if(m&&m[2]&&I18N.ar[m[2]]) return m[1]+I18N.ar[m[2]]+m[3]; return k; }
+function trNode(root){
+  if(LANG!=="ar") return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);
+  let n=root;
+  while(n){
+    if(n.nodeType===3){ const v=n.nodeValue; if(v&&v.trim()){ const t=T(v.trim()); if(t!==v.trim()) n.nodeValue=v.replace(v.trim(),t); } }
+    else if(n.nodeType===1){ if(n.tagName==="SCRIPT"||n.tagName==="STYLE"){ n=w.nextSibling()||nextOut(w); continue; }
+      for(const a of ["placeholder","title","aria-label"]){ const v=n.getAttribute&&n.getAttribute(a); if(v){ const t=T(v); if(t!==v) n.setAttribute(a,t); } } }
+    n=w.nextNode();
+  }
+}
+function nextOut(w){ let p=w.currentNode; while(p){ const s=w.nextSibling(); if(s) return s; p=w.parentNode(); if(!p) return null; } return null; }
+if(LANG==="ar"){
+  document.documentElement.lang="ar"; document.documentElement.dir="rtl";
+  new MutationObserver(ms=>{ for(const m of ms){ for(const a of m.addedNodes){ if(a.nodeType===1||a.nodeType===3) trNode(a.nodeType===3?a.parentNode||a:a); } if(m.type==="characterData"&&m.target.parentNode) trNode(m.target.parentNode); } })
+    .observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+}
+let locked=false;
+async function post(path, body, retried){
+  const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-Token":TOKEN},body:JSON.stringify(body||{}),cache:"no-store",credentials:"omit"});
+  if(r.status===423){showLock();throw new Error("locked")}
+  const j=await r.json();
+  if(r.status===403&&j.need_pin&&!retried){ const ok=await askPin("Enter your PIN to continue."); if(!ok) return {ok:false,message:"Cancelled."}; return post(path,body,true) }
+  if(r.status===403&&j.need_token){ noToken(); throw new Error("token") }
+  return j;
+}
+async function get(path){
+  const r=await fetch(path,{headers:{"X-Token":TOKEN},cache:"no-store",credentials:"omit"});
+  if(r.status===423){showLock();throw new Error("locked")}
+  if(r.status===403){noToken();throw new Error("token")}
+  if(!r.ok)throw new Error(r.status); return r.json();
+}
+function noToken(){ $("lockscr").style.display="flex"; $("lk-title").textContent="Open NetMon from its icon"; $("lk-text").textContent="For security, this page only works inside NetMon's own window. Use the NetMon icon on your desktop or in the tray."; $("lk-form").style.display="none"; }
+const label = d => d.name || d.hostname || d.mac;
+function setupCanvas(c){const r=window.devicePixelRatio||1;const w=c.clientWidth,h=+c.getAttribute("height");if(!w)return [null,0,h];c.width=w*r;c.height=h*r;c.style.height=h+"px";const x=c.getContext("2d");x.scale(r,r);x.font="11px Segoe UI";return [x,w,h]}
+function segInit(id, attr, cb){$(id).addEventListener("click",e=>{const v=e.target.dataset[attr];if(v==null)return;[...$(id).children].forEach(b=>b.classList.toggle("on",b===e.target));cb(v)})}
+function notice(kind,msg,btn){const n=$("notice");if(!msg){n.style.display="none";return}n.className="notice "+kind;n.style.display="flex";$("notice-msg").textContent=msg;$("notice-btn").style.display=btn?"":"none"}
+const EV_ICON = {router_load:"⚠",security:"🔒",new_device:"★",online:"▲",offline:"▼",internet_down:"✕",internet_up:"✓",mesh:"⇅",router_down:"!",router_up:"✓",watch_offline:"⏰",system:"ⓘ",block:"⛔",dsl:"≈"};
+const EV_KIND = {router_load:"sys",security:"sys",new_device:"dev",online:"dev",offline:"dev",watch_offline:"dev",internet_down:"net",internet_up:"net",mesh:"mesh",router_down:"sys",router_up:"sys",system:"sys",block:"dev",dsl:"net"};
+function evRow(e){return el("div",{class:"ev"}, el("div",{class:"t",text:fdt(e.ts)}), el("div",{class:"ico",text:EV_ICON[e.kind]||"•"}), el("div",{text:e.message}))}
+
+// ---------------- tabs
+function showTab(t){tab=t;[...$("nav").children].forEach(b=>b.classList.toggle("on",b.dataset.t===t));document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+t));render();if(t==="analytics")loadAnalytics();if(t==="mesh")loadMesh();if(t==="family")loadFamily();if(t==="map")loadMap();window.scrollTo(0,0)}
+$("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)showTab(b.dataset.t)});
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)showTab(g.dataset.go)});
+
+// ---------------- summary refresh
+async function refresh(){
+  try{ S = await get("/api/summary"); }catch(e){ $("sub").textContent="NetMon isn't responding — restart it from the desktop shortcut."; notice("err","Lost contact with NetMon. If this stays, quit it from the tray and open it again.",false); return; }
+  if(S.status.version){ $("ver").textContent="v"+S.status.version; $("footer").textContent=`NetMon version ${S.status.version}`; document.title=`NetMon ${S.status.version} — Home Network`; }
+  names = {}; S.devices.forEach(d=>names[d.mac]=label(d)); (S.mesh||[]).forEach(n=>names[n.mac]=n.name||n.model);
+  render(); renderMini();
+}
+function render(){
+  if(!S) return;
+  const st=S.status, now=S.now, stale = st.last_poll && (now-st.last_poll) > Math.max(180, 3*(st.poll_seconds||60));
+  const via = st.source==="universal" ? "network scan" : (st.driver_label||"");
+  $("sub").textContent=(st.demo?"DEMO · ":"")+`Router ${S.router_host}`+(via?` · via ${via}`:"")+(st.last_poll?` · updated ${ago(st.last_poll,now)}`:" · first check running…");
+  if ((st.warnings||[]).length) notice("err","⚠ Security warning about your router: "+st.warnings.join(" "),false);
+  else if (st.needs_setup){ notice("info",st.router_error||"Enter your router login in Settings.",true); if(!autoOpened&&!S.devices.length){autoOpened=true;openSettings();} }
+  else if (stale) notice("warn","The device list hasn't updated for a while. NetMon may be catching up after the PC slept — it fixes itself within a minute.",false);
+  else if (st.router_ok===false) notice(st.router_error_kind==="auth"||st.router_error_kind==="unreachable"?"err":"warn", (st.router_error||"Can't read the router.")+(st.router_retry_in?` Retrying in ${fdur(st.router_retry_in)}.`:"")+(st.source==="universal"?" Meanwhile, devices are found by scanning your network.":""), st.router_error_kind==="auth"||st.router_error_kind==="unreachable");
+  else if (st.wan_ok===false && st.last_poll) notice("warn","Total internet usage isn't available: the router's UPnP isn't answering. Turn on UPnP in the router (Advanced → NAT Forwarding → UPnP) and, if Windows asked, allow NetMon on Private networks.",false);
+  else notice();
+  const untr = S.devices.filter(d=>d.online&&!d.trusted).length;
+  $("b-dev").style.display = untr?"":"none"; $("b-dev").textContent = untr; $("b-dev").title = untr+" online device(s) not marked trusted";
+  if(tab==="overview") renderOverview();
+  if(tab==="devices") renderDevices();
+  if(tab==="mesh") renderMesh();
+  if(tab==="activity") renderEvents();
+  if(drawerMac && !drawerEditing) loadDrawer(drawerMac, true);
+}
+
+function renderOverview(){
+  const st=S.status, now=S.now;
+  $("c-net").innerHTML=""; $("c-net").append(el("span",{class:"dot "+(st.internet_ok?"ok":st.internet_ok===false?"bad":"off")}), st.internet_ok?"Online":st.internet_ok===false?"Down":"—");
+  $("c-net-s").textContent=(st.latency_ms?Math.round(st.latency_ms)+" ms · ":"")+(S.uptime_24h==null?"":(S.uptime_24h*100).toFixed(1)+"% up (24 h)");
+  showTotals(S.wan_today,S.wan_month,st.wan_ok);
+  renderLoad(st);
+  renderDsl(st);
+  const on=S.devices.filter(d=>d.online);
+  $("c-dev").textContent = st.router_ok===false&&!S.devices.length?"—":on.length;
+  const untr=on.filter(d=>!d.trusted).length; $("c-dev-s").textContent=`${S.devices.length} known`+(untr?` · ${untr} not trusted`:"");
+  // mesh mini
+  const mm=$("mesh-mini"); mm.innerHTML="";
+  const meshOn=(S.mesh||[]).filter(n=>n.online).length;
+  mm.append(el("div",{class:"node"},el("div",{class:"ic",text:"⌂"}),el("div",{},el("div",{class:"nm",text:"Main router"}),el("div",{class:"sm",text:S.router_host})),el("div",{class:"st"},el("span",{class:"dot "+(st.router_ok?"ok":st.router_ok===false?"bad":"off")}),st.router_ok?"online":"—")));
+  for(const n of S.mesh||[]) mm.append(el("div",{class:"node"},el("div",{class:"ic",text:"⇅"}),el("div",{},el("div",{class:"nm",text:n.name||n.model}),el("div",{class:"sm",text:n.ip||"IP unknown"})),el("div",{class:"st"},el("span",{class:"dot "+(n.online?"ok":n.online===false?"bad":"off")}),n.online?"connected":n.online===false?"offline":"checking…")));
+  // online mini
+  const om=$("online-mini"); om.innerHTML="";
+  if(!on.length) om.append(el("div",{class:"empty",text:st.needs_setup?"Set up the router login to see devices.":"No devices online yet."}));
+  for(const d of on.slice(0,10)) om.append(el("div",{class:"node",style:"cursor:pointer;padding:6px 0",onclick:()=>openDrawer(d.mac)}, el("span",{class:"dot "+(d.trusted?"ok":"warn")}), el("div",{},el("div",{text:label(d)}),el("div",{class:"sm",text:[d.vendor&&!d.random_mac?d.vendor:null,CONN[d.conn]||d.conn].filter(Boolean).join(" · ")})), el("div",{class:"st mono",text:d.ip})));
+  if(on.length>10) om.append(el("div",{class:"hint",text:`+ ${on.length-10} more`}));
+  const em=$("events-mini"); em.innerHTML=""; const evs=S.events.slice(0,7);
+  if(!evs.length) em.append(el("div",{class:"empty",text:"Nothing yet."})); evs.forEach(e=>em.append(evRow(e)));
+  drawUsage();
+}
+// ---------------- DSL line (3.12.0)
+let dHours=24, dslSeen=false;
+function renderDsl(st){
+  const d=st.dsl; if(d) dslSeen=true;
+  $("ov-dsl").style.display=dslSeen?"":"none"; $("dsl-card").style.display=dslSeen?"":"none";
+  if(!dslSeen) return;
+  const up=!!d&&["up","showtime","connected"].includes(String(d.status||"").trim().toLowerCase());
+  const mb=v=>v==null?"?":(v/1000).toFixed(1);
+  $("c-dsl").innerHTML="";
+  $("c-dsl").append(el("span",{class:"dot "+(!d?"off":up?"ok":"bad")}), !d?"—":up?`${mb(d.down_kbps)} / ${mb(d.up_kbps)} Mbps`:(d.status||"Down"));
+  const bits=[];
+  if(d&&d.down_snr_db!=null) bits.push(`SNR ${Number(d.down_snr_db).toFixed(1)} dB`+(d.down_snr_db<6?" (low)":""));
+  if(d&&up&&st.dsl_since) bits.push("up "+fdur(S.now-st.dsl_since));
+  if(!d) bits.push("not read this time");
+  $("c-dsl-s").textContent=bits.join(" · ");
+  drawDsl();
+}
+async function drawDsl(){
+  let h; try{ h=await get("/api/dsl?hours="+dHours); }catch(e){ return; }
+  const [x,w,ht]=setupCanvas($("dslc")); if(!x) return;
+  const st=[]; if(h.uptime_pct!=null) st.push(`up ${(h.uptime_pct*100).toFixed(1)}%`);
+  st.push(`${h.drops} drop${h.drops===1?"":"s"}`, `${h.resyncs} resync${h.resyncs===1?"":"s"}`);
+  $("dstats").textContent="· "+st.join(" · ");
+  const rows=h.rows||[];
+  if(rows.length<2){ x.fillStyle=C("--mute"); x.fillText("Collecting DSL readings…",8,20); return; }
+  const t1=Date.now()/1000, t0=t1-h.hours*3600, L=40, R=34, B=18;
+  const maxM=Math.max(1,...rows.map(r=>Math.max(r.down_kbps||0,r.up_kbps||0)/1000))*1.1, maxS=20;
+  const X=t=>L+(w-L-R)*(t-t0)/(t1-t0), Y=v=>ht-B-(ht-B-8)*v/maxM, YS=v=>ht-B-(ht-B-8)*Math.min(maxS,Math.max(0,v))/maxS;
+  x.strokeStyle=C("--line"); x.fillStyle=C("--mute");
+  for(const f of [0,.5,1]){const v=maxM*f;x.beginPath();x.moveTo(L,Y(v));x.lineTo(w-R,Y(v));x.stroke();x.fillText(Math.round(v)+"",4,Y(v)+4)}
+  for(const v of [0,10,20]) x.fillText(v+" dB",w-R+3,YS(v)+4);
+  x.fillText(dHours<=24?"24 h ago":"7 days ago",L,ht-3); x.fillText("now",w-R-26,ht-3);
+  x.globalAlpha=.25; x.fillStyle=C("--bad");
+  for(let i=0;i<rows.length;i++){ if(rows[i].up) continue; const a=X(rows[i].ts), b=i+1<rows.length?X(rows[i+1].ts):X(t1); x.fillRect(a,8,Math.max(2,b-a),ht-B-8); }
+  x.globalAlpha=1;
+  const line=(get,Yf,color)=>{ x.beginPath(); let on=false,prev=null; for(const r of rows){ const v=get(r); if(v==null||!r.up||(prev&&r.ts-prev>900)){on=false;prev=r.ts;if(v==null||!r.up)continue} const px=X(r.ts),py=Yf(v); on?x.lineTo(px,py):x.moveTo(px,py); on=true; prev=r.ts; } x.strokeStyle=color; x.lineWidth=1.6; x.stroke(); };
+  line(r=>r.down_kbps==null?null:r.down_kbps/1000,Y,C("--acc"));
+  line(r=>r.up_kbps==null?null:r.up_kbps/1000,Y,C("--up"));
+  line(r=>r.down_snr,YS,C("--warn"));
+}
+segInit("drange","d",v=>{dHours=+v;drawDsl()});
+let hHours=24;
+function loadColor(v){ return v==null?C("--off"):v>=90?C("--bad"):v>=70?C("--warn"):C("--ok"); }
+function renderLoad(st){
+  const sup=st.health_supported, cpu=st.router_cpu, mem=st.router_mem;
+  if(sup===false){ $("c-load").textContent="—"; $("c-load-s").textContent="not reported by this router"; }
+  else if(sup==null){ $("c-load").textContent="—"; $("c-load-s").textContent=st.source==="universal"?"needs a router driver":"waiting for the router…"; }
+  else { $("c-load").textContent=`${cpu==null?"—":Math.round(cpu)+"%"} · ${mem==null?"—":Math.round(mem)+"%"}`; $("c-load-s").textContent="CPU · memory"+(st.health_ts?` · ${ago(st.health_ts,S.now)}`:""); }
+  for(const [id,v] of [["b-cpu",cpu],["b-mem",mem]]){ const b=$(id); b.style.width=(sup&&v!=null?Math.max(2,v):0)+"%"; b.style.background=loadColor(v); }
+  drawHealth();
+}
+async function drawHealth(){
+  let h; try{ h=await get("/api/router_health?hours="+hHours); }catch(e){ return; }
+  const [x,w,ht]=setupCanvas($("healthc")); if(!x) return;
+  const st=S?S.status:{};
+  const hs=[]; if(h.cpu_avg!=null) hs.push(`CPU avg ${Math.round(h.cpu_avg)}%, peak ${Math.round(h.cpu_max)}%`);
+  if(h.mem_avg!=null) hs.push(`memory avg ${Math.round(h.mem_avg)}%, peak ${Math.round(h.mem_max)}%`);
+  $("hstats").textContent = hs.length ? "· "+hs.join(" · ") : "";
+  if(h.rows.length<2){ x.fillStyle=C("--mute"); x.fillText(st.health_supported===false?"Your router doesn't report CPU and memory through its interface.":st.source==="universal"?"Router CPU and memory need a router driver (Settings → Router type).":"Collecting data…",40,24); return; }
+  const L=40,B=18,X=t=>L+(w-L-6)*(t-h.t0)/(h.t1-h.t0),Y=v=>ht-B-(ht-B-8)*v/100;
+  x.strokeStyle=C("--line"); x.fillStyle=C("--mute");
+  for(const v of [0,50,100]){x.beginPath();x.moveTo(L,Y(v));x.lineTo(w,Y(v));x.stroke();x.fillText(v+"%",4,Y(v)+4)}
+  x.fillText(hHours<=24?(hHours===1?"1 h ago":"24 h ago"):"7 days ago",L,ht-3); x.fillText("now",w-26,ht-3);
+  const line=(k,color)=>{ x.beginPath(); let on=false,prev=null; for(const r of h.rows){ const v=r[k]; if(v==null||(prev&&r.ts-prev>Math.max(900,(h.bucket||0)*2))){on=false;} if(v==null){prev=r.ts;continue} const px=X(r.ts),py=Y(v); on?x.lineTo(px,py):x.moveTo(px,py); on=true; prev=r.ts; } x.strokeStyle=color; x.lineWidth=1.6; x.stroke(); };
+  line("mem",C("--up")); line("cpu",C("--warn"));
+}
+segInit("hrange","h",v=>{hHours=+v;drawHealth()});
+function showTotals(t,m,ok){
+  if(!ok){$("c-today").textContent="—";$("c-today-s").textContent="needs router UPnP";$("c-month").textContent="—";$("c-month-s").textContent="";return}
+  $("c-today").textContent=fb((t.rx||0)+(t.tx||0)); $("c-today-s").textContent=`↓ ${fb(t.rx)} · ↑ ${fb(t.tx)}`;
+  $("c-month").textContent=fb((m.rx||0)+(m.tx||0)); $("c-month-s").textContent=`↓ ${fb(m.rx)} · ↑ ${fb(m.tx)} · since the 1st`;
+}
+
+// ---------------- live
+async function tickLive(){
+  let r; try{ r=await get("/api/live?since="+liveSince); }catch(e){ $("livedot").style.background=C("--bad"); return; }
+  $("livedot").style.background=r.wan_ok?"":C("--warn");
+  if(r.points.length){ live=live.concat(r.points); liveSince=r.points[r.points.length-1].ts; }
+  live=live.filter(p=>p.ts>r.now-15*60);
+  if(r.wan_ok){ showTotals(r.wan_today,r.wan_month,true);
+    $("c-speed").innerHTML=""; $("c-speed").append(el("span",{class:"down",text:"↓ "+fbps(r.speed_rx)}));
+    $("c-speed-s").innerHTML=""; $("c-speed-s").append(el("span",{class:"upc",text:"↑ "+fbps(r.speed_tx)})," upload"+(r.pc_rx!=null?` · this PC ${fbps((r.pc_rx||0)+(r.pc_tx||0))}`:""));
+  } else { $("c-speed").textContent=r.pc_rx!=null?fbps((r.pc_rx||0)+(r.pc_tx||0)):"—"; $("c-speed-s").textContent=r.pc_rx!=null?"this PC only · whole-home needs UPnP":"needs router UPnP"; }
+  if(tab==="overview") drawLive(r.now);
+}
+function drawLive(nowTs){
+  const [x,w,h]=setupCanvas($("livec")); if(!x) return;
+  const t1=nowTs||(live.length?live[live.length-1].ts:Date.now()/1000), t0=t1-liveMin*60, pts=live.filter(p=>p.ts>=t0);
+  if(pts.length<2){x.fillStyle=C("--mute");x.fillText("Measuring… the line appears within a few seconds.",70,24);return}
+  const val=(p,k)=>k==="pc"?(p.pc_rx==null?null:(p.pc_rx||0)+(p.pc_tx||0)):p[k];
+  const mx=Math.max(125000,...pts.flatMap(p=>[p.rx||0,p.tx||0,val(p,"pc")||0]))*1.15;
+  const L=68,B=18,X=t=>L+(w-L-6)*(t-t0)/(t1-t0),Y=v=>h-B-(h-B-8)*v/mx;
+  x.strokeStyle=C("--line");x.fillStyle=C("--mute");
+  for(const f of [0,.5,1]){const y=Y(mx*f);x.beginPath();x.moveTo(L,y);x.lineTo(w,y);x.stroke();x.fillText(fbps(mx*f),2,y+4)}
+  x.fillText(liveMin+" min ago",L,h-4);x.fillText("now",w-26,h-4);
+  const line=(k,c,fill)=>{x.beginPath();let on=false,f=null,l=null;for(const p of pts){const v=val(p,k);if(v==null){on=false;continue}const px=X(p.ts),py=Y(v);if(!on){x.moveTo(px,py);on=true;f=f??px}else x.lineTo(px,py);l=px}x.strokeStyle=c;x.lineWidth=1.8;x.stroke();if(fill&&f!=null){x.lineTo(l,Y(0));x.lineTo(f,Y(0));x.closePath();x.globalAlpha=.15;x.fillStyle=c;x.fill();x.globalAlpha=1}};
+  line("rx",C("--acc"),true);line("tx",C("--up"));line("pc",C("--ok"));
+}
+
+// ---------------- usage chart
+async function drawUsage(){
+  let u; try{u=await get(`/api/usage?hours=${hours}&mode=${mode}`)}catch(e){return}
+  const [x,w,h]=setupCanvas($("usage")); if(!x) return;
+  const bucket=u.bucket,end=Math.floor(Date.now()/1000/bucket)*bucket,n=Math.ceil(hours*3600/bucket),start=end-(n-1)*bucket;
+  let series,colors,data={},labels={};
+  if(mode==="internet"){series=["rx","tx"];colors={rx:C("--acc"),tx:C("--up")};labels={rx:"Download",tx:"Upload"};for(const r of u.rows){const i=Math.round((r.b-start)/bucket);if(i>=0&&i<n)data[i]={rx:r.rx||0,tx:r.tx||0}}}
+  else{const tot={};u.rows.forEach(r=>tot[r.mac]=(tot[r.mac]||0)+r.bytes);series=Object.keys(tot).sort((a,b)=>tot[b]-tot[a]).slice(0,8);colors={};series.forEach((k,i)=>{colors[k]=COLORS[i];labels[k]=names[k]||k});for(const r of u.rows){const i=Math.round((r.b-start)/bucket);if(i<0||i>=n||!series.includes(r.mac))continue;(data[i]??={});data[i][r.mac]=(data[i][r.mac]||0)+r.bytes}}
+  const sums=Array.from({length:n},(_,i)=>Object.values(data[i]||{}).reduce((a,b)=>a+b,0)),mx=Math.max(1048576,...sums)*1.1,L=58,B=22,bw=(w-L-4)/n;
+  x.fillStyle=C("--mute");x.strokeStyle=C("--line");
+  for(const f of [0,.5,1]){const y=h-B-(h-B-8)*f;x.beginPath();x.moveTo(L,y);x.lineTo(w,y);x.stroke();x.fillText(fb(mx*f),2,y+4)}
+  const step=Math.ceil(n/8);
+  for(let i=0;i<n;i++){let y=h-B;const d=data[i]||{};for(const k of series){const v=d[k]||0;if(!v)continue;const bh=(h-B-8)*v/mx;x.fillStyle=colors[k];x.fillRect(L+i*bw+1,y-bh,Math.max(1,bw-2),bh);y-=bh}
+    if(i%step===0){const t=new Date((start+i*bucket)*1000);x.fillStyle=C("--mute");x.fillText(bucket===3600?t.getHours()+":00":(t.getDate()+"/"+(t.getMonth()+1)),L+i*bw,h-6)}}
+  const lg=$("legend");lg.innerHTML="";
+  if(!u.rows.length){x.fillStyle=C("--mute");x.fillText(mode==="internet"?(S&&S.status.wan_ok===false?"No data: the router's UPnP isn't answering.":"Collecting data — the first bars appear after a couple of minutes."):"Collecting this PC's usage…",L+6,30);return}
+  series.forEach(k=>{const sw=el("i");sw.style.background=colors[k];lg.append(el("span",{},sw,labels[k]))});
+}
+
+// ---------------- devices tab
+function renderDevices(){
+  const q=$("dsearch").value.trim().toLowerCase(), now=S.now;
+  let list=S.devices.filter(d=>inGroup(d,dCat)).filter(d=>dFilter==="all"||(dFilter==="online"&&d.online)||(dFilter==="untrusted"&&!d.trusted)||(dFilter==="new"&&now-d.first_seen<7*86400));
+  if(q) list=list.filter(d=>[label(d),d.hostname,d.ip,d.mac,d.vendor].join(" ").toLowerCase().includes(q));
+  const tb=$("devs"); tb.innerHTML="";
+  for(const d of list){
+    const tags=[]; if(d.this_pc)tags.push(el("span",{class:"tag pc",text:"this PC"})); if(now-d.first_seen<86400)tags.push(el("span",{class:"tag new",text:"new"})); if(d.blocked)tags.push(el("span",{class:"tag",text:"blocked"})); if(d.via)tags.push(el("span",{class:"tag",text:"via "+d.via,title:"Listed by this extender"}));
+    const tr=el("tr",{class:d.mac===drawerMac?"sel":null,onclick:()=>openDrawer(d.mac)},
+      el("td",{},el("span",{class:"dot "+(d.online?(d.trusted?"ok":"warn"):"off"),title:d.online?(d.trusted?"online":"online · not trusted"):"offline"})),
+      el("td",{},label(d),...tags),
+      el("td",{},catIcon(d.category),catName(d.category)),
+      el("td",{class:d.random_mac?"mono":"",text:d.random_mac?"private address":(d.vendor||"—"),title:d.vendor||""}),
+      el("td",{class:"mono",text:d.ip||""}), el("td",{text:CONN[d.conn]||d.conn||""}),
+      el("td",{text:d.online_today?fdur(d.online_today):"—"}),
+      el("td",{text:d.online?"online":ago(d.last_seen,now)}),
+      el("td",{text:d.trusted?"✓":""}));
+    tb.append(tr);
+  }
+  renderBlocked();
+  $("dev-hint").textContent = !S.devices.length ? (S.status.needs_setup?"Devices appear here after you set up the router login.":"Waiting for the router…") : (list.length?"":"No devices match.");
+}
+segInit("dfilter","f",v=>{dFilter=v;renderDevices()});
+$("dsearch").addEventListener("input",renderDevices);
+
+// ---------------- drawer
+function openDrawer(mac){drawerMac=mac;$("drawer").classList.add("on");loadDrawer(mac,false);if(tab==="devices")renderDevices()}
+function closeDrawer(){drawerMac=null;$("drawer").classList.remove("on");if(tab==="devices")renderDevices()}
+$("dclose").onclick=closeDrawer; document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("ovl").style.display!=="flex")closeDrawer()});
+async function loadDrawer(mac, soft){
+  let r; try{ r=await get("/api/device_detail?mac="+encodeURIComponent(mac)); }catch(e){return}
+  if(r.error||mac!==drawerMac) return;
+  const d=r.device, now=r.t1;
+  if(!soft||!drawerEditing){ $("d-name").value=label(d); }
+  $("d-name").placeholder=d.mac;
+  const tags=$("d-tags"); tags.innerHTML="";
+  tags.append(el("span",{class:"dot "+(d.online?(d.trusted?"ok":"warn"):"off")}), d.online?"Online now":"Offline · last seen "+ago(d.last_seen,now));
+  if(d.this_pc) tags.append(el("span",{class:"tag pc",text:"this PC"}));
+  if(now-d.first_seen<86400) tags.append(el("span",{class:"tag new",text:"new"}));
+  const kv=$("d-kv"); kv.innerHTML="";
+  const rows=[["Maker",d.random_mac?"Private (randomized) address — phones and laptops use these for privacy, so the maker is hidden":(d.vendor||"Unknown")],["Device name",d.hostname||"—"],["IP address",d.ip||"—"],["MAC address",d.mac],["Connection",CONN[d.conn]||d.conn||"—"],["First seen",new Date(d.first_seen*1000).toLocaleString()],["Last seen",d.online?"now":new Date(d.last_seen*1000).toLocaleString()]];
+  for(const [k,v] of rows){kv.append(el("div",{text:k}),el("div",{class:k.startsWith("MAC")||k.startsWith("IP")?"mono":"",text:v}))}
+  $("d-trusted").checked=!!d.trusted; $("d-watch").checked=!!d.watch; $("d-mesh").checked=(S&&S.mesh||[]).some(n=>n.mac===d.mac);
+  const st=$("d-stats"); st.innerHTML="";
+  const card=(k,v,s)=>el("div",{class:"card"},el("div",{class:"k",text:k}),el("div",{class:"v",text:v}),s?el("div",{class:"s",text:s}):null);
+  st.append(card("Online today",fdur(r.today_secs)), card("Online, 7 days",fdur(r.online_secs),`${Math.min(100,100*r.online_secs/r.monitored).toFixed(0)}% of the time NetMon was running`),
+            card("Connections",r.sessions,r.disconnects?`${r.disconnects} disconnect${r.disconnects>1?"s":""}`:"no disconnects"), card("Longest connection",fdur(r.longest)));
+  if(r.traffic_today) st.append(card("Data today",fb(r.traffic_today)));
+  // week rows
+  const wk=$("d-week"); wk.innerHTML="";
+  const m0=new Date(); m0.setHours(0,0,0,0); const mid=m0.getTime()/1000;
+  for(let i=6;i>=0;i--){
+    const ds=mid-i*86400, de=ds+86400; const day=new Date(ds*1000);
+    const track=el("div",{class:"gt"});
+    for(const [s,e] of r.spans){const a=Math.max(s,ds),b=Math.min(e,de);if(b<=a)continue;const sp=el("span");sp.style.left=(100*(a-ds)/86400)+"%";sp.style.width=(100*(b-a)/86400)+"%";sp.title=`${fdt(a)} – ${fdt(b)}`;track.append(sp)}
+    if(i===0){const nowm=el("span");nowm.style.cssText=`left:${100*(now-ds)/86400}%;width:1px;background:var(--text);opacity:.6`;track.append(nowm)}
+    wk.append(el("div",{class:"gl"},el("div",{class:"gn",style:"width:70px;cursor:default",text:i===0?"Today":day.toLocaleDateString([], {weekday:"short",day:"numeric"})}),track));
+  }
+  wk.append(el("div",{class:"gaxis",style:"margin-left:70px"},...["0:00","6:00","12:00","18:00","24:00"].map(t=>el("span",{text:t}))));
+  // hours chart
+  const [x,w,h]=setupCanvas($("d-hours")); if(x){const L=4,B=16,bw=(w-L)/24;
+    for(let i=0;i<24;i++){const v=r.hour_share[i],bh=(h-B-6)*v;x.fillStyle=v>0?C("--ok"):C("--line");x.globalAlpha=v>0?0.35+0.65*v:1;x.fillRect(L+i*bw+1,h-B-Math.max(2,bh),bw-2,Math.max(2,bh));x.globalAlpha=1;if(i%3===0){x.fillStyle=C("--mute");x.fillText(i+"",L+i*bw+2,h-3)}}}
+  const ev=$("d-events"); ev.innerHTML=""; if(!r.events.length) ev.append(el("div",{class:"empty",text:"No events yet."})); r.events.slice(0,25).forEach(e=>ev.append(evRow(e)));
+  $("d-forget").style.display=d.online?"none":"";
+  const sd=(S.devices||[]).find(x=>x.mac===d.mac)||{}, st2=S.status||{};
+  fillDrawerExtra(d.mac);
+  $("d-block").textContent=sd.blocked?"Unblock":"Block"; $("d-block").disabled=!st2.can_block&&!sd.blocked;
+  $("d-block-hint").textContent=!st2.can_block?"Blocking needs a router driver that supports it (TP-Link). In Universal mode NetMon can't block.":
+    (st2.block_experimental?"Blocking on this router model is experimental: it uses the router's Access Control list. ":"")+(sd.blocked?"Blocked: it can't use your network until you unblock it.":"");
+}
+async function blockDev(mac,name,on){
+  if(on&&!await confirmBox("Block "+name+"?","It loses your network and internet within a minute, until you unblock it. NetMon adds it to the router's Access Control block list.","Block")) return;
+  let r; try{ r=await post("/api/block",{mac,block:on}); }catch(e){ r={ok:false,message:"NetMon didn't respond."} }
+  if(!r||r.need_pin) return;
+  toast(r.ok?"ok":"bad",r.message||(r.ok?"Done.":"Not changed."),7000); refresh(); if(drawerMac)setTimeout(()=>loadDrawer(drawerMac,true),400);
+}
+function renderBlocked(){
+  const list=(S.devices||[]).filter(d=>d.blocked), box=$("blocked"); box.innerHTML="";
+  $("blocked-card").style.display=list.length?"":"none";
+  for(const d of list) box.append(el("div",{class:"ev"},el("div",{text:label(d)}),el("div",{class:"mono",text:d.mac}),el("button",{class:"btn sm",text:"Unblock",onclick:()=>blockDev(d.mac,label(d),false)})));
+}
+$("d-block").onclick=()=>{const d=(S.devices||[]).find(x=>x.mac===drawerMac)||{mac:drawerMac}; blockDev(drawerMac,label(d)||drawerMac,!d.blocked)};
+async function exportLog(){
+  const r=$("ex-res"); r.className="result wait"; r.textContent="Exporting…";
+  let res; try{ res=await post("/api/export_log",{format:$("ex-fmt").value,days:+$("ex-days").value}); }catch(e){ res={ok:false,message:"NetMon didn't respond."} }
+  if(!res||res.need_pin){ r.className="result"; return; }
+  r.className="result "+(res.ok?"ok":"bad"); r.textContent=res.ok?`✓ Saved ${res.rows} entr${res.rows===1?"y":"ies"} to ${res.path}`:(res.message||"Export failed.");
+}
+$("ex-go").onclick=exportLog;
+$("d-name").addEventListener("focus",()=>drawerEditing=true);
+$("d-name").addEventListener("blur",()=>drawerEditing=false);
+$("d-name").addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur()});
+$("d-name").addEventListener("change",async()=>{await post("/api/device",{mac:drawerMac,name:$("d-name").value});const s=$("d-saved");s.classList.add("show");setTimeout(()=>s.classList.remove("show"),1800);refresh()});
+$("d-trusted").addEventListener("change",async e=>{await post("/api/device",{mac:drawerMac,trusted:e.target.checked});refresh()});
+$("d-mesh").addEventListener("change",async e=>{await post("/api/mesh_node",{mac:drawerMac,on:e.target.checked});refresh()});
+$("d-watch").addEventListener("change",async e=>{await post("/api/device",{mac:drawerMac,watch:e.target.checked});refresh()});
+$("d-forget").onclick=async()=>{await post("/api/forget",{mac:drawerMac});closeDrawer();refresh()};
+
+// ---------------- analytics
+function gantt(box, items, t0, t1, cls){
+  box.innerHTML="";
+  if(!items.length){box.append(el("div",{class:"empty",text:"No connection history yet. It builds up as NetMon runs."}));return}
+  for(const it of items){
+    const track=el("div",{class:"gt"});
+    for(const [s,e] of it.spans||[]){const sp=el("span");sp.style.left=(100*(s-t0)/(t1-t0))+"%";sp.style.width=(100*(e-s)/(t1-t0))+"%";sp.title=`${it.label}: ${fdt(s)} – ${fdt(e)} (${fdur(e-s)})`;track.append(sp)}
+    box.append(el("div",{class:"gl "+(cls||"")},el("div",{class:"gn",text:it.label,title:it.label,onclick:it.mac&&!cls?()=>openDrawer(it.mac):null}),track));
+  }
+  const n=5, ax=el("div",{class:"gaxis"}); for(let i=0;i<n;i++){const t=t0+(t1-t0)*i/(n-1);ax.append(el("span",{text:(t1-t0)<=86400*1.01?new Date(t*1000).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}):new Date(t*1000).toLocaleDateString([], {day:"numeric",month:"short"})}))} box.append(ax);
+}
+function rankList(box, rows, val, fmt, empty){
+  box.innerHTML=""; if(!rows.length){box.append(el("div",{class:"empty",text:empty}));return}
+  const mx=Math.max(...rows.map(val))||1, t=el("table",{class:"rank"}), tb=el("tbody");
+  for(const r of rows){const b=el("div",{class:"bar"},el("i"));b.firstChild.style.width=(100*val(r)/mx)+"%";
+    tb.append(el("tr",{onclick:()=>openDrawer(r.mac)},el("td",{style:"width:40%",text:r.label}),el("td",{style:"width:40%"},b),el("td",{style:"text-align:right",text:fmt(r)})))}
+  t.append(tb); box.append(t);
+}
+async function loadAnalytics(){
+  let a; try{ a=await get("/api/analytics?days="+aDays); }catch(e){return}
+  const k=$("akpi"); k.innerHTML=""; const I=a.internet;
+  const card=(t,v,s)=>el("div",{class:"card"},el("div",{class:"k",text:t}),el("div",{class:"v",text:v}),el("div",{class:"s",text:s||""}));
+  const avgClients = a.clients_series.length ? a.clients_series.reduce((s,c)=>s+c.avg,0)/a.clients_series.length : null;
+  const peak = a.usage_by_hour.some(v=>v>0) ? a.usage_by_hour.indexOf(Math.max(...a.usage_by_hour)) : null;
+  k.append(card("Internet uptime", I.uptime==null?"—":(I.uptime*100).toFixed(2)+"%", I.outage_count?`${I.outage_count} outage${I.outage_count>1?"s":""} · ${fdur(I.downtime)} down`:"no outages"),
+           card("Latency", I.lat_avg==null?"—":Math.round(I.lat_avg)+" ms", I.lat_p95?`95% under ${Math.round(I.lat_p95)} ms`:"average"),
+           card("Internet used", fb(I.rx+I.tx), `↓ ${fb(I.rx)} · ↑ ${fb(I.tx)}`),
+           card("Devices online", avgClients==null?"—":avgClients.toFixed(1), "on average"),
+           card("Busiest hour", peak==null?"—":`${peak}:00–${peak+1}:00`, "most internet traffic"),
+           card("New devices", a.new_devices.length, aDays<=1?"in 24 h":`in ${aDays} days`),
+           card("Router CPU", a.health&&a.health.cpu_avg!=null?Math.round(a.health.cpu_avg)+"%":"—", a.health&&a.health.cpu_max!=null?`average · peak ${Math.round(a.health.cpu_max)}%`:"not reported"),
+           card("Router memory", a.health&&a.health.mem_avg!=null?Math.round(a.health.mem_avg)+"%":"—", a.health&&a.health.mem_max!=null?`average · peak ${Math.round(a.health.mem_max)}%`:"not reported"));
+  { const mh=(a.mesh_health||[]).filter(m=>m.uptime_pct!=null);
+    if((a.mesh_health||[]).length){
+      const worst=mh.length?mh.reduce((x,y)=>y.uptime_pct<x.uptime_pct?y:x):null, drops=mh.reduce((t,m)=>t+(m.drops||0),0);
+      const c=card("Extender health", worst?worst.uptime_pct+"%":"—", worst?`lowest · ${drops} drop${drops===1?"":"s"} in total`:"Set address first to check its health");
+      for(const m of a.mesh_health) c.append(el("div",{class:"s",text:m.uptime_pct==null?`${m.name}: not checked`:`${m.name}: ${m.uptime_pct}% · ${m.drops} drop${m.drops===1?"":"s"}`}));
+      k.append(c);
+    } }
+  const items=a.devices.filter(d=>d.online_secs>0||d.online);
+  if(aDays<=7) gantt($("gantt"), items, a.t0, a.t1); else { $("gantt").innerHTML=""; $("gantt").append(el("div",{class:"empty",text:"The timeline is shown for 24 h and 7 days. Rankings below cover all 30 days."})) }
+  rankList($("rank-online"), a.devices.filter(d=>d.online_secs>0).slice(0,10), r=>r.online_secs, r=>fdur(r.online_secs), "No data yet.");
+  rankList($("rank-flaky"), a.devices.filter(d=>d.disconnects>0).sort((x,y)=>y.disconnects-x.disconnects).slice(0,10), r=>r.disconnects, r=>r.disconnects+"×", "No disconnects recorded. 👍");
+  // clients line
+  { const [x,w,h]=setupCanvas($("clientsc")); if(x){ const s=a.clients_series; if(s.length<2){x.fillStyle=C("--mute");x.fillText("Collecting data…",8,20)} else {
+      const mx=Math.max(4,...s.map(p=>p.max))*1.15, L=28,B=18, X=t=>L+(w-L-6)*(t-a.t0)/(a.t1-a.t0), Y=v=>h-B-(h-B-8)*v/mx;
+      x.strokeStyle=C("--line");x.fillStyle=C("--mute");for(const v of [0,Math.round(mx/2),Math.round(mx)]){x.beginPath();x.moveTo(L,Y(v));x.lineTo(w,Y(v));x.stroke();x.fillText(v+"",4,Y(v)+4)}
+      x.beginPath();s.forEach((p,i)=>{const px=X(p.b+a.clients_bucket/2),py=Y(p.avg);i?x.lineTo(px,py):x.moveTo(px,py)});x.strokeStyle=C("--acc");x.lineWidth=2;x.stroke();
+      x.globalAlpha=.25;x.fillStyle=C("--acc");s.forEach(p=>{const px=X(p.b+a.clients_bucket/2);x.fillRect(px-1,Y(p.max),2,Y(p.avg)-Y(p.max))});x.globalAlpha=1;
+      x.fillStyle=C("--mute");x.fillText(aDays<=1?"24 h ago":aDays+" days ago",L,h-3);x.fillText("now",w-26,h-3)}}}
+  // hours bars
+  { const [x,w,h]=setupCanvas($("hoursc")); if(x){ const v=a.usage_by_hour, mx=Math.max(1,...v), L=4,B=16,bw=(w-L)/24;
+      if(!v.some(z=>z>0)){x.fillStyle=C("--mute");x.fillText("Collecting data… (needs router UPnP)",8,20)} else
+      for(let i=0;i<24;i++){const bh=(h-B-8)*v[i]/mx;x.fillStyle=i===peak?C("--up"):C("--acc");x.fillRect(L+i*bw+1,h-B-bh,bw-2,bh);if(i%3===0){x.fillStyle=C("--mute");x.fillText(i+":00",L+i*bw+1,h-3)}}}}
+  // outages
+  const ob=$("outages"); ob.innerHTML="";
+  if(!I.outages.length) ob.append(el("div",{class:"empty",text:"No internet outages in this period. 👍"}));
+  else { const t=el("table"),tb=el("tbody"); t.append(el("thead",{},el("tr",{},el("th",{text:"Started"}),el("th",{text:"Lasted"})))); [...I.outages].reverse().slice(0,15).forEach(o=>tb.append(el("tr",{style:"cursor:default"},el("td",{text:fdt(o.start)}),el("td",{text:fdur(Math.max(o.end-o.start, S?S.status.poll_seconds:30))})))); t.append(tb); ob.append(t); }
+  const nb=$("newdevs"); nb.innerHTML="";
+  if(!a.new_devices.length) nb.append(el("div",{class:"empty",text:"No new devices in this period."}));
+  a.new_devices.slice(0,15).forEach(d=>nb.append(el("div",{class:"node",style:"cursor:pointer;padding:7px 0",onclick:()=>openDrawer(d.mac)},el("div",{},el("div",{text:d.label}),el("div",{class:"sm",text:(d.vendor||"unknown maker")+" · "+d.mac})),el("div",{class:"st",text:fdt(d.first_seen)}))));
+}
+segInit("arange","d",v=>{aDays=+v;loadAnalytics()});
+
+// ---------------- mesh tab
+let busy=false;
+function toast(kind,msg,ms){const t=$("toast");t.className=kind+" on";t.textContent=msg;clearTimeout(t._h);t._h=setTimeout(()=>t.className=kind,ms||7000)}
+// confirmBox(title,text,yes[,input]): with `input` (a string) it shows a text field and resolves to its value, or null on Cancel
+function confirmBox(title,text,yes,input){return new Promise(res=>{const inp=$("cf-input"),ask=typeof input==="string";$("cf-title").textContent=title;$("cf-text").textContent=text;$("cf-yes").textContent=yes||"Restart";
+  inp.style.display=ask?"":"none";inp.value=ask?input:"";$("confirm").style.display="flex";if(ask)inp.focus();
+  const done=v=>{$("confirm").style.display="none";$("cf-yes").onclick=$("cf-no").onclick=inp.onkeydown=null;res(ask?(v?inp.value.trim():null):v)};$("cf-yes").onclick=()=>done(true);$("cf-no").onclick=()=>done(false);
+  if(ask)inp.onkeydown=e=>{if(e.key==="Enter")done(true);else if(e.key==="Escape")done(false)}})}
+async function setMeshIp(mac,name,suggest){
+  const v=await confirmBox(`Confirm ${name}'s IP address`,`NetMon sends the router (or extender) password to this address when you use Restart or Open page, so enter the address you see in the extender's own settings or in the router's client list. Leave it empty to clear it.`+(suggest?` Filled in: ${suggest} (found automatically, not yet checked). Check it before saving.`:""),"Save address",suggest||"");
+  if(v===null) return;
+  const r=await post("/api/mesh_ip",{mac,ip:v}); toast(r.ok?"ok":"bad",r.message||(r.ok?"Saved.":"Not saved."),6000); if(r.ok) refresh();
+}
+async function useRouterIp(mac,name,ip){
+  const ok=await confirmBox(`Use ${ip} for ${name}?`,`The router lists ${name} under its own MAC address at ${ip}. NetMon will check its health there and send the router (or extender) password to it when you use Restart or Open page. If you're unsure, compare it with the extender's own settings page first.`,"Use this address");
+  if(!ok) return;
+  const r=await post("/api/mesh_ip",{mac,ip}); toast(r.ok?"ok":"bad",r.message||(r.ok?"Saved.":"Not saved."),6000); if(r.ok) refresh();
+}
+const hhmm=t=>new Date(t*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+async function snooze(mac,name,hours){
+  const r=await post("/api/mesh_snooze",{mac,hours}); toast(r.ok?"ok":"bad",r.message||(r.ok?"Saved.":"Not saved."),6000); if(r.ok) refresh();
+}
+async function openAdmin(mac,name){const r=await post("/api/open_admin",{mac});toast(r.ok?"ok":"bad",r.ok?`Opening ${name}'s settings page (${r.url}) in your browser…`:r.message,4000)}
+async function doRestart(kind,mac,name){
+  if(busy) return;
+  const ok = kind==="router"
+    ? await confirmBox("Restart the router?","Internet and Wi-Fi in the whole home will drop for about 1–2 minutes. All extenders reconnect automatically afterwards. Use this when an extender has lost its connection.","Restart router")
+    : await confirmBox(`Restart ${name}?`,`Devices connected near ${name} will lose Wi-Fi for about 1–2 minutes while it restarts and rejoins the mesh. Use this when it's slow or unstable.`,"Restart extender");
+  if(!ok) return;
+  busy=true; toast("wait",kind==="router"?"Sending restart to the router…":`Signing in to ${name} and restarting it…`,30000);
+  try{ const r=await post(kind==="router"?"/api/restart_router":"/api/restart_extender",{mac});
+    toast(r.ok?"ok":"bad",r.message,r.ok?9000:12000);
+    if(!r.ok&&r.open&&mac) setTimeout(()=>openAdmin(mac,name),1500);
+  }catch(e){ toast(kind==="router"?"ok":"bad",kind==="router"?"The router is restarting (connection dropped as expected).":"NetMon didn't get an answer.",8000) }
+  busy=false; setTimeout(refresh,3000);
+}
+function actBtns(kind,mac,name,canRestart,why){
+  const r=el("button",{class:"btn sm",text:kind==="router"?"Restart router":"Restart",title:canRestart?"":why,onclick:()=>doRestart(kind,mac,name)}); if(!canRestart) r.disabled=true;
+  const o=el("button",{class:"btn sm",text:"Open page",title:"Open its settings page in your browser",onclick:()=>openAdmin(mac,name)}); if(kind!=="router"&&!n_ip_ok(mac)){ o.disabled=true; o.title="Confirm its IP address first (Set address)"; }
+  const acts=el("div",{class:"acts"},r,o);
+  if(kind!=="router"){ const n=(S.mesh||[]).find(x=>x.mac===mac)||{};
+    acts.append(el("button",{class:"btn sm",text:n.confirmed_ip?"Change address":"Set address",title:"Confirm the IP address NetMon may send the password to",onclick:()=>setMeshIp(mac,name,n.confirmed_ip||n.router_ip||n.ip||"")}));
+    acts.append(n.snoozed_until?el("button",{class:"btn sm",text:"Unsnooze",title:"Show this extender's notifications again",onclick:()=>snooze(mac,name,0)})
+      :el("button",{class:"btn sm",text:"Snooze 4 h",title:"No Windows notifications about this extender for 4 hours (still listed on the Activity tab)",onclick:()=>snooze(mac,name,4)})); }
+  if(kind!=="router") acts.append(el("button",{class:"btn sm",text:"Remove",title:"Not an extender? Remove it from the mesh list",onclick:async()=>{ if(await confirmBox(`Remove ${name} from the mesh list?`,"It will show up as a normal device again.","Remove")){ await post("/api/mesh_node",{mac,on:false}); refresh(); } }}));
+  return acts;
+}
+function n_ip_ok(mac){ const n=(S.mesh||[]).find(x=>x.mac===mac); return !!(n&&n.confirmed_ip); }
+function healthLine(h, confirmed){
+  h=h||{check_state:"no_address"};
+  if(h.check_state==="no_address") return el("div",{class:"sm",text:"Health: Set address first to check its health."});
+  if(h.check_state==="invalid_address") return el("div",{class:"sm",text:"Health: the saved address isn't a home-network address, so it isn't checked. Use Change address."});
+  const parts=[];
+  parts.push(h.answering==null?"checking…":h.answering?("answering"+(h.ms!=null?" in "+h.ms+" ms":"")):"not answering");
+  parts.push(h.last_ok?"last answer "+ago(h.last_ok,S.now):"no answer yet");
+  if(h.listed!=null) parts.push(h.listed?"router lists it":"router doesn't list it");
+  parts.push(h.signal!=null?`signal ${Math.round(h.signal)} dBm (${h.band})`:"Signal: not reported by this router");
+  return el("div",{class:"sm"},el("span",{class:"dot "+(h.answering?"ok":h.answering===false?"bad":"off")})," Health: "+parts.join(" · "));
+}
+function dslLine(st){
+  // DSL line (3.9.0) from drivers that report it: rates in kbit/s shown in Mbps, noise margin (SNR) in dB
+  const d=st.dsl; if(!d) return null;
+  const mb=v=>v==null?"?":(v/1000).toFixed(1), pair=(a,b,f)=>a==null&&b==null?null:f(a)+"/"+f(b);
+  const parts=["DSL "+(d.status||"line")];
+  const cur=pair(d.down_kbps,d.up_kbps,mb), mx=pair(d.down_max_kbps,d.up_max_kbps,mb);
+  if(cur) parts.push(cur+" Mbps"+(mx?" (max "+mx+")":"")); else if(mx) parts.push("max "+mx+" Mbps");
+  const snr=pair(d.down_snr_db,d.up_snr_db,v=>v==null?"?":Number(v).toFixed(1));
+  if(snr) parts.push("SNR "+snr+" dB");
+  const atten=pair(d.down_atten_db,d.up_atten_db,v=>v==null?"?":Number(v).toFixed(1));
+  if(atten) parts.push("attenuation "+atten+" dB");
+  if(d.modulation) parts.push(d.modulation);
+  if(d.crc_down!=null) parts.push(`CRC errors ${d.crc_down}/${d.crc_up==null?"?":d.crc_up}`);
+  return el("div",{class:"sm",title:"Down/up. SNR is the noise margin: higher is more stable (6 dB or more is usually fine). Attenuation grows with the cable length to the street cabinet.",text:parts.join(" · ")});
+}
+const hostsCollapsed = new Set();   // extender MACs whose host list the user collapsed (3.10.2)
+function readOffLine(n){
+  if(n.hosts||n.read_error) return null;
+  if(S.ext_read) return n.confirmed_ip?null:el("div",{class:"sm",text:"Connected devices: confirm its address first (Set address)."});
+  return el("div",{class:"sm"},"Connected devices: not shown. ",
+    el("button",{class:"btn sm",text:"Turn on in Settings",title:"Settings → Mesh extenders",onclick:()=>openSettings()}));
+}
+function readLine(n){
+  if(n.hosts) return hostList(n);
+  if(n.clients!=null) return el("div",{class:"sm",text:`${n.clients} device${n.clients===1?"":"s"} connected (read from the extender${n.read_at?" "+ago(n.read_at,S.now):""})`});
+  return n.read_error?el("div",{class:"sm",text:n.read_error}):null;
+}
+function hostList(n){
+  const open=!hostsCollapsed.has(n.mac), cnt=n.hosts.length;
+  const head=el("button",{class:"lnk sm",title:open?"Hide the list":"Show the list",
+    text:`${open?"▾":"▸"} ${cnt===1?"1 device connected":cnt+" devices connected"} (read from the extender${n.read_at?" "+ago(n.read_at,S.now):""})`,
+    onclick:()=>{ if(hostsCollapsed.has(n.mac)) hostsCollapsed.delete(n.mac); else hostsCollapsed.add(n.mac); renderMesh(); }});
+  const box=el("div",{class:"hosts"},head);
+  if(open) for(const h of n.hosts){
+    const row=el("div",{class:"host"+(h.known?" known":""),title:h.known?"Open this device":"Not in NetMon's device list yet"},
+      el("span",{class:"hn",text:h.name}),el("span",{class:"mono",text:h.ip||"no IP"}),h.conn?el("span",{class:"tag",text:BAND[h.conn]||h.conn}):"");
+    if(h.known) row.onclick=()=>openDrawer(h.mac);
+    box.append(row);
+  }
+  return box;
+}
+function renderMesh(){
+  const box=$("mesh"); box.innerHTML=""; const st=S.status;
+  box.append(el("div",{class:"node"},el("div",{class:"ic",text:"⌂"}),el("div",{},el("div",{class:"nm",text:(S.router_label||"Router")+" "+T("(main router)")}),el("div",{class:"sm"},"IP ",el("span",{class:"mono",text:S.router_host})),dslLine(st),actBtns("router",null,"the router",!!st.can_reboot,st.needs_setup?"Set up the router login first":"Restarting needs a router-specific driver (Settings → Router type)")),el("div",{class:"st"},el("span",{class:"dot "+(st.router_ok?"ok":st.router_ok===false?"bad":"off")}),st.router_ok?"online":st.router_ok===false?"not readable":"—")));
+  for(const n of S.mesh||[]){
+    const link=(n.links||[]).map(c=>BAND[c]||c).filter((v,i,a)=>a.indexOf(v)===i).join(" + ");
+    const ipLine=n.confirmed_ip?el("div",{class:"sm"},"IP ",el("span",{class:"mono",text:n.confirmed_ip}),el("span",{class:"tag",text:"confirmed"}))
+      :n.ip?el("div",{class:"sm"},"Not confirmed · ",n.ip_source==="scan"?"scan suggests ":"seen at ",el("span",{class:"mono",text:n.ip}))
+      :el("div",{class:"sm",text:"IP: not confirmed (use Set address)"});
+    const routerLine=(!n.confirmed_ip&&n.router_ip)?el("div",{class:"sm"},"Router reports ",el("span",{class:"mono",text:n.router_ip})," ",
+      el("button",{class:"btn sm",text:"Use this address",title:"Confirm the address the router lists for this extender",onclick:()=>useRouterIp(n.mac,n.name||n.model,n.router_ip)})):null;
+    const snoozeLine=n.snoozed_until?el("div",{class:"sm",text:"Notifications snoozed until "+hhmm(n.snoozed_until)}):null;
+    const why = !st.can_restart_ext ? "Remote restart works with TP-Link OneMesh extenders; use Open page" : !n.confirmed_ip ? "Confirm its IP address first (Set address)" : n.online===false ? "Offline: NetMon can't reach it. Restart the router instead, or unplug the extender for 10 seconds." : "";
+    box.append(el("div",{class:"node child"},el("div",{class:"ic",text:"⇅"}),el("div",{},el("div",{class:"nm",text:n.name||n.model}),el("div",{class:"sm",text:[n.model,link&&("Wi-Fi link: "+link)].filter(Boolean).join(" · ")}),ipLine,...[routerLine,snoozeLine,readLine(n),readOffLine(n)].filter(Boolean),healthLine(n.health,n.confirmed_ip),actBtns("ext",n.mac,n.name||n.model,!why,why)),
+      el("div",{class:"st"},el("span",{class:"dot "+(n.online?"ok":n.online===false?"bad":"off")}),n.online?"connected":n.online===false?("offline"+(n.last_seen?" · "+ago(n.last_seen,S.now):"")):"checking…")));
+  }
+  $("mesh-hint").textContent=(S.mesh||[]).length?(st.can_restart_ext?"Restart an extender that's slow or unstable. If one has dropped off completely, NetMon can't reach it — restart the router and it will reconnect.":"Use 'Open page' to manage an extender on its own settings page."):"No extenders or access points added yet. Open a device on the Devices tab and tick “This is a mesh extender / access point”.";
+}
+async function loadMesh(){
+  let a; try{ a=await get("/api/analytics?days="+mDays); }catch(e){return}
+  gantt($("mgantt"), a.mesh.map(m=>({label:m.name,spans:m.spans})), a.t0, a.t1, "mesh");
+  const b=$("mstats"); b.innerHTML="";
+  for(const m of a.mesh){const pct=Math.min(100,100*m.online_secs/a.monitored);
+    b.append(el("div",{class:"node"},el("div",{class:"ic",text:"⇅"}),el("div",{},el("div",{class:"nm",text:m.name}),el("div",{class:"sm",text:`${m.disconnects} disconnect${m.disconnects===1?"":"s"} · connected ${fdur(m.online_secs)}`}),(()=>{const br=el("div",{class:"bar",style:"margin-top:6px"},el("i"));br.firstChild.style.width=Math.min(100,pct)+"%";br.firstChild.style.background=pct>99?C("--ok"):pct>90?C("--warn"):C("--bad");return br})()),el("div",{class:"st",text:pct.toFixed(1)+"%"})))}
+  if(!a.mesh.length) b.append(el("div",{class:"empty",text:"No extenders configured."}));
+  b.append(el("div",{class:"hint",text:`Share of the time NetMon was running (${fdur(a.monitored)} in this period) that each extender was connected.`}));
+  loadMeshHealth(); loadWifi();
+}
+segInit("mrange","d",v=>{mDays=+v;loadMesh()});
+let mhHours=24;
+function healthChart(cv, n, t0, t1){
+  const [x,w,h]=setupCanvas(cv); if(!x) return; const s=n.series||[];
+  if(!s.length){x.fillStyle=C("--mute");x.fillText("Collecting data…",8,20);return}
+  const ms=s.map(p=>p.ms).filter(v=>v!=null), mx=Math.max(10,...ms)*1.15, L=34,B=14, X=t=>L+(w-L-6)*(t-t0)/(t1-t0), Y=v=>h-B-(h-B-6)*v/mx;
+  x.strokeStyle=C("--line");x.fillStyle=C("--mute");for(const v of [0,Math.round(mx/2),Math.round(mx)]){x.beginPath();x.moveTo(L,Y(v));x.lineTo(w,Y(v));x.stroke();x.fillText(v+" ms",0,Y(v)+4)}
+  x.beginPath();let on=false;for(const p of s){if(p.ms==null){on=false;continue}const px=X(p.ts),py=Y(p.ms);on?x.lineTo(px,py):x.moveTo(px,py);on=true}
+  x.strokeStyle=C("--acc");x.lineWidth=1.5;x.stroke();
+  for(const p of s){ if(p.ok_pct<100){ x.globalAlpha=p.ok_pct<50?0.9:0.5; x.fillStyle=C("--bad"); x.fillRect(X(p.ts)-1,h-B-4,3,4); } } x.globalAlpha=1;
+}
+async function loadMeshHealth(){
+  let a; try{ a=await get("/api/mesh_health?hours="+mhHours); }catch(e){return}
+  const b=$("mhealth"); b.innerHTML="";
+  if(!a.nodes.length){ b.append(el("div",{class:"empty",text:"No extenders configured."})); return }
+  for(const n of a.nodes){
+    const head=el("div",{class:"nm",text:n.name||n.mac});
+    if(n.check_state!=="checked"){
+      b.append(el("div",{class:"node"},el("div",{class:"ic",text:"⇅"}),el("div",{},head,el("div",{class:"sm",text:n.check_state==="no_address"?"Set address first to check its health.":"The saved address isn't a home-network address, so it isn't checked."}))));
+      continue;
+    }
+    const p=n.period;
+    const fig=p?`${p.uptime_pct}% answering · ${p.drops} drop${p.drops===1?"":"s"} (${p.drops_per_day}/day)`+(p.ms_avg!=null?` · ${p.ms_avg} ms avg, ${Math.round(p.ms_max)} max`:""):"No checks in this period yet.";
+    const cv=el("canvas",{height:"70"});
+    b.append(el("div",{style:"padding:8px 0;border-bottom:1px solid var(--line)"},head,el("div",{class:"sm",text:fig}),el("div",{class:"sm",text:"Checked at "+n.ip}),cv));
+    healthChart(cv,n,a.t0,a.t1);
+  }
+}
+segInit("mhrange","h",v=>{mhHours=+v;loadMeshHealth()});
+
+// ---------------- Wi-Fi channels (3.8.0): recommend only; NetMon never changes the router's channel
+const WBAND={"2.4":"2.4 GHz","5":"5 GHz","6":"6 GHz"};
+const WCH={"2.4":[1,2,3,4,5,6,7,8,9,10,11,12,13],"5":[36,40,44,48,52,56,60,64,100,104,108,112,116,120,124,128,132,136,140,144,149,153,157,161,165]};
+function wifiChart(cv, band, b){
+  const [x,w,h]=setupCanvas(cv); if(!x) return;
+  const ch=WCH[band], nb=b.neighbours||{}, mx=Math.max(3,...ch.map(c=>nb[c]||0)), B=16, T=6, bw=(w-8)/ch.length;
+  x.strokeStyle=C("--line"); x.beginPath(); x.moveTo(0,h-B); x.lineTo(w,h-B); x.stroke();
+  ch.forEach((c,i)=>{
+    const n=nb[c]||0, bh=(h-B-T)*n/mx, px=4+i*bw;
+    x.fillStyle=c===b.current?C("--acc"):C("--mute"); x.globalAlpha=c===b.current?1:0.55;
+    if(n) x.fillRect(px+2,h-B-bh,Math.max(2,bw-4),bh);
+    x.globalAlpha=1;
+    if(c===b.best){ x.strokeStyle=C("--ok"); x.lineWidth=2; x.strokeRect(px+1,T,Math.max(3,bw-2),h-B-T); x.lineWidth=1 }
+    if(bw>=14||i%2===0){ x.fillStyle=C("--mute"); x.fillText(String(c),px+bw/2-(c>99?9:c>9?6:3),h-3) }
+  });
+}
+function wifiAdvice(band, b){
+  const nm=WBAND[band], five=band==="5", pl=n=>`${n} neighbouring network${n===1?"":"s"}`;
+  const blk=x=>five&&x?` (channels ${x[0]}–${x[1]})`:"", where=five?" in the same 80 MHz block":"";
+  let t;
+  if(b.current==null) t=`Best channel on ${nm}: ${b.best}${blk(b.best_block)}, with ${pl(b.near_best)}${where}. Your own network wasn't seen on ${nm} from this PC.`;
+  else if(b.no_change) t=`Your network is on channel ${b.current}${blk(b.current_block)}, which is already a good choice on ${nm}. No change needed.`;
+  else{ const pct=b.current_score>0?Math.round(100*(1-b.best_score/b.current_score)):0;
+    t=`Suggested: change ${nm} from channel ${b.current}${blk(b.current_block)} to ${b.best}${blk(b.best_block)}: ${pl(b.near_best)} instead of ${b.near_current}${where}`+(b.best_score===0?", so it's free here.":pct>0?`, about ${pct}% less crowded.`:"."); }
+  if(b.second!=null) t+=` If your router doesn't offer channels 149–161 (it depends on its region), use ${b.second}${b.second_dfs?" (DFS)":""} instead.`;
+  if(b.scans>1) t+=` Based on ${b.scans} scans in the last 24 hours.`;
+  return t;
+}
+async function wifiMine(ssid,on){
+  let r; try{ r=await post("/api/wifi_mine",{ssid,on}); }catch(e){ return }
+  if(!r.ok) toast("bad",r.message||"Not changed.",5000);
+  loadWifi();
+}
+function renderWifi(v){
+  const box=$("wifi"); box.innerHTML="";
+  const last=v.last||{};
+  if(last.status&&last.status!=="ok") box.append(el("div",{class:"result bad",style:"display:block;margin:6px 0",text:last.message}));
+  if(!v.aps||!v.aps.length){ box.append(el("div",{class:"empty",text:"Press Scan now to see which channels the Wi-Fi networks around you use."})); return }
+  box.append(el("div",{class:"sm",text:"Last scan: "+new Date(v.scan_ts*1000).toLocaleString()+` · ${v.aps.length} access point${v.aps.length===1?"":"s"} heard`+(v.auto?" · scanning automatically every 30 minutes":"")}));
+  for(const band of ["2.4","5"]){
+    const b=(v.bands||{})[band]; if(!b) continue;
+    const cv=el("canvas",{height:"90"});
+    const parts=[el("h3",{style:"margin:12px 0 4px",text:WBAND[band]}),cv,el("div",{class:"sm",text:wifiAdvice(band,b)})];
+    const dch=b.best_dfs?b.best:(b.second_dfs?b.second:null);
+    if(dch!=null) parts.push(el("div",{class:"hint",text:`Channel ${dch} is a DFS (radar) channel: allowed, but the router waits about a minute before using it and must leave it for a while if it detects radar, which briefly drops Wi-Fi. Very old devices may not see it.`}));
+    if(band==="5") parts.push(el("div",{class:"hint",text:"Most routers use 80 MHz on 5 GHz, so channels are compared by block: 36–48, 52–64, 100–112, 116–128, 132–144 and 149–161. Moving within a block (for example 40 to 44) doesn't get away from those neighbours."}));
+    parts.push(el("div",{class:"hint",text:"Bars: neighbouring networks per channel (yours highlighted); the outlined channel is the suggestion."}));
+    box.append(el("div",{},...parts)); wifiChart(cv,band,b);
+  }
+  const six=((v.bands||{})["6"]||{}).aps||0;
+  if(six) box.append(el("div",{class:"sm",style:"margin-top:8px",text:`${six} access point${six===1?"":"s"} on 6 GHz (listed only; no suggestion for 6 GHz).`}));
+  const list=el("div",{style:"margin-top:10px"});
+  for(const a of v.aps){
+    const name=a.ssid||"(hidden network)", mine=(v.own_ssids||[]).includes(a.ssid);
+    const btn=a.ssid&&(mine||!a.own)?el("button",{class:"btn sm",text:mine?"Not mine":"Mine",title:mine?"Stop treating this network name as yours":"Treat every access point with this name as yours (not counted as a neighbour)",onclick:()=>wifiMine(a.ssid,!mine)}):null;
+    list.append(el("div",{class:"node"},el("div",{class:"ic",text:a.own?"⌂":"≋"}),
+      el("div",{style:"flex:1"},el("div",{class:"nm"},el("span",{text:name}),a.own?el("span",{class:"tag",text:"yours"}):null),
+        el("div",{class:"sm",text:`${WBAND[a.band]||a.band} · channel ${a.channel} · signal ${a.signal}%`+(a.util!=null?` · channel ${a.util}% busy`:"")})),btn));
+  }
+  box.append(list);
+}
+async function loadWifi(){
+  let v; try{ v=await get("/api/wifi"); }catch(e){return}
+  renderWifi(v);
+}
+$("wifi-scan").addEventListener("click",async e=>{
+  const b=e.target; b.disabled=true; b.textContent="Scanning…";
+  let r; try{ r=await post("/api/wifi_scan",{}); }catch(err){ r={ok:false,message:"NetMon didn't respond."} }
+  b.disabled=false; b.textContent="Scan now";
+  if(!r.ok&&r.message) toast("bad",r.message,7000);
+  loadWifi();
+});
+
+// ---------------- activity
+function renderEvents(){
+  const q=$("esearch").value.trim().toLowerCase(), box=$("events"); box.innerHTML="";
+  const list=S.events.filter(e=>(eFilter==="all"||EV_KIND[e.kind]===eFilter)&&(!q||e.message.toLowerCase().includes(q)));
+  if(!list.length) box.append(el("div",{class:"empty",text:"Nothing here."}));
+  list.forEach(e=>box.append(evRow(e)));
+}
+segInit("efilter","k",v=>{eFilter=v;renderEvents()});
+$("esearch").addEventListener("input",renderEvents);
+
+// ---------------- settings
+async function openSettings(){
+  const s=await get("/api/settings");
+  $("s-ver").textContent=s.version?("v"+s.version):"";
+  if(s.theme&&s.theme!==themePref){ themePref=s.theme; applyTheme(); redrawAll(); } updateThemeUI();
+  fillSecurity(s);
+  $("s-host").value=s.router_host.replace(/^https?:\/\//,""); $("s-user").value=s.router_username;
+  DRV=s.drivers||{}; const sel=$("s-type"); sel.innerHTML="";
+  const autoLbl = "Auto-detect" + (s.router_type==="auto" && DRV[s.router_type_used] ? ` (found: ${DRV[s.router_type_used].label})` : "");
+  sel.append(el("option",{value:"auto",text:autoLbl}));
+  for(const [k,v] of Object.entries(DRV)) sel.append(el("option",{value:k,text:v.label+(v.experimental?" — experimental":"")}));
+  sel.value=s.router_type||"auto"; $("s-ssl").checked=!!s.router_ssl; usedType=s.router_type_used; typeUI();
+  $("s-detres").className="result";
+  $("s-epass").value=""; $("s-epass").placeholder=s.has_extender_password?"•••••••• saved — leave empty to keep":"not saved — restart uses the router's password; reading devices needs this one";
+  fillExtPasswords(s);
+  $("s-pass").value=""; $("s-pass").placeholder=s.has_password?"•••••••• saved — leave empty to keep":"enter the router password";
+  $("s-nnew").checked=s.notify_new_device;$("s-nnet").checked=s.notify_internet;$("s-ndsl").checked=s.notify_dsl!==false;$("s-nmesh").checked=s.notify_mesh;$("s-nmeshh").checked=s.notify_mesh_health!==false;$("s-mdrop").value=s.mesh_drop_alert??3;$("s-watch").value=s.watched_offline_minutes;$("s-acpu").value=s.alert_router_cpu;$("s-amem").value=s.alert_router_mem;$("s-poll").value=s.poll_seconds;
+  $("s-qstart").value=s.mesh_quiet_start||"";$("s-qend").value=s.mesh_quiet_end||"";
+  const au=s.autostart||{}; $("s-autostart").checked=!!au.on; $("s-autostart").disabled=!au.available;
+  $("s-wifiauto").checked=!!s.wifi_auto_scan; $("s-extread").checked=!!s.ext_read; $("s-minitop").checked=s.mini_on_top!==false; $("s-ministart").checked=!!s.mini_open_at_start; $("s-lang").value=s.lang==="ar"?"ar":"en";
+  $("s-autohint").textContent=au.available?"Takes effect at once (asks for the PIN if you set one).":"Available in the installed NetMon.exe (not when running from the Python source).";
+  $("s-result").className="result"; $("ovl").style.display="flex"; (s.has_password?$("s-host"):$("s-pass")).focus();
+}
+function fillExtPasswords(s){
+  // One password field per extender (3.11.0); the values never come back from NetMon, only whether one is saved.
+  const box=$("s-epws"); box.innerHTML=""; const own=s.extender_passwords||{};
+  const names={}; for(const n of (S&&S.mesh)||[]) names[n.mac]=n.name||n.model;
+  Object.keys(own).forEach((mac,i)=>{
+    const name=names[mac]||mac, id="s-epw-"+i;
+    const inp=el("input",{class:"f",id,type:"password",autocomplete:"off","data-mac":mac,
+      placeholder:own[mac]?"•••••••• saved — leave empty to keep":"not saved — uses the password for all extenders"});
+    box.append(el("label",{class:"l",for:id,text:`${name} password`}),inp);
+    if(own[mac]) box.append(el("label",{class:"chk"},el("input",{type:"checkbox",class:"s-epw-clear","data-mac":mac}),
+      ` Remove ${name}'s own password (use the one for all extenders)`));
+  });
+}
+function extPasswordData(){
+  const set={}, clear=[];
+  for(const i of document.querySelectorAll('#s-epws input[type=password]')) if(i.value) set[i.dataset.mac]=i.value;
+  for(const c of document.querySelectorAll('#s-epws .s-epw-clear')) if(c.checked) clear.push(c.dataset.mac);
+  return {extender_passwords:set, extender_passwords_clear:clear};
+}
+async function saveSettings(test){
+  const r=$("s-result"),bs=[$("s-save"),$("s-saveonly")];
+  r.className="result wait"; r.textContent=test?"Saving and signing in to the router… (a few seconds)":"Saving…"; bs.forEach(b=>b.disabled=true);
+  try{ const res=await post("/api/settings",{router_host:$("s-host").value,router_username:$("s-user").value,password:$("s-pass").value,router_type:$("s-type").value,router_ssl:$("s-ssl").checked,extender_password:$("s-epass").value,...extPasswordData(),notify_new_device:$("s-nnew").checked,notify_internet:$("s-nnet").checked,notify_dsl:$("s-ndsl").checked,notify_mesh:$("s-nmesh").checked,notify_mesh_health:$("s-nmeshh").checked,mesh_drop_alert:$("s-mdrop").value,watched_offline_minutes:$("s-watch").value,alert_router_cpu:$("s-acpu").value,alert_router_mem:$("s-amem").value,mesh_quiet_start:$("s-qstart").value,mesh_quiet_end:$("s-qend").value,wifi_auto_scan:$("s-wifiauto").checked,ext_read:$("s-extread").checked,mini_on_top:$("s-minitop").checked,mini_open_at_start:$("s-ministart").checked,poll_seconds:$("s-poll").value,test:!!test});
+    r.className="result "+(res.ok?"ok":"bad"); r.textContent=res.ok&&!test?"✓ Settings saved.":res.message;
+    if(res.ok){$("s-pass").value="";get("/api/settings").then(fillExtPasswords).catch(()=>{});$("s-pass").placeholder="•••••••• saved — leave empty to keep";setTimeout(refresh,1500);if(!test)setTimeout(()=>{$("ovl").style.display="none"},900)}
+  }catch(e){r.className="result bad";r.textContent="NetMon didn't respond. Is it still running?"}
+  bs.forEach(b=>b.disabled=false);
+}
+$("btn-settings").onclick=openSettings; $("notice-btn").onclick=openSettings;
+$("s-autostart").addEventListener("change",async e=>{
+  const on=e.target.checked; let r;
+  try{ r=await post("/api/autostart",{on}); }catch(err){ r={ok:false,message:"NetMon didn't respond."} }
+  if(!r.ok) e.target.checked=!on;
+  toast(r.ok?"ok":"bad",r.message||(r.ok?"Saved.":"Not changed."),6000);
+});
+$("s-cancel").onclick=()=>{$("ovl").style.display="none";refresh()};
+$("s-save").onclick=()=>saveSettings(true); $("s-saveonly").onclick=()=>saveSettings(false);
+$("s-pass").addEventListener("keydown",e=>{if(e.key==="Enter")saveSettings(true)});
+
+// ---------------- router type
+let DRV={}, usedType="tplink";
+function typeUI(){
+  const v=$("s-type").value, t = v==="auto" ? usedType : v, d=DRV[t]||{};
+  $("s-typehint").textContent = (v==="auto" ? `NetMon picks the driver automatically. Currently: ${d.label||"—"}. ` : "") + (d.hint||"") + (d.experimental?" Experimental: written to the router's interface but not tested on real hardware; if it fails, NetMon falls back to the network scan.":"");
+  $("s-login").style.display = d.login===false ? "none" : "";
+  $("s-sslrow").style.display = (t==="asus"||t==="mikrotik") ? "" : "none";
+}
+$("s-type").addEventListener("change",typeUI);
+$("s-detect").onclick=async()=>{
+  const r=$("s-detres"); r.className="result wait"; r.textContent="Looking at your router (without logging in)…"; $("s-detect").disabled=true;
+  try{ const d=await post("/api/detect",{});
+    usedType=d.type; r.className="result "+(d.warnings&&d.warnings.length?"bad":"ok");
+    r.textContent=`Detected: ${d.vendor||"unknown maker"} ${d.model||""} → ${d.label}.` + (d.warnings||[]).map(w=>"  ⚠ "+w).join("") + ($("s-type").value==="auto"?"":"  Choose “Auto-detect” to use it.");
+    typeUI();
+  }catch(e){ r.className="result bad"; r.textContent="Detection failed."; }
+  $("s-detect").disabled=false;
+};
+
+// ---------------- lock screen, PIN prompt, security settings
+$("lk-logo").append(document.querySelector(".logo").cloneNode(true)); $("lk-logo").firstChild.style.cssText="width:64px;height:64px";
+function showLock(msg){ if(locked) return; locked=true; closeDrawer(); $("ovl").style.display="none"; $("lockscr").style.display="flex"; $("lk-form").style.display="";
+  $("lk-title").textContent="NetMon is locked"; $("lk-text").textContent=msg||"Enter your PIN to open the dashboard."; $("lk-res").className="result"; $("lk-pin").value=""; setTimeout(()=>$("lk-pin").focus(),50); }
+async function unlock(){
+  const r=await post("/api/unlock",{pin:$("lk-pin").value}); $("lk-pin").value="";
+  if(r.ok){ locked=false; $("lockscr").style.display="none"; refresh(); tickLive(); } else { $("lk-res").className="result bad"; $("lk-res").textContent=r.message; }
+}
+$("lk-go").onclick=unlock; $("lk-pin").addEventListener("keydown",e=>{if(e.key==="Enter")unlock()});
+let pinResolve=null;
+function askPin(text){ return new Promise(res=>{ pinResolve=res; $("pb-text").textContent=text; $("pb-res").className="result"; $("pb-pin").value=""; $("pinbox").style.display="flex"; setTimeout(()=>$("pb-pin").focus(),50); }) }
+async function pinGo(){ const r=await post("/api/unlock",{pin:$("pb-pin").value},true); $("pb-pin").value="";
+  if(r.ok){ $("pinbox").style.display="none"; const f=pinResolve; pinResolve=null; f&&f(true); } else { $("pb-res").className="result bad"; $("pb-res").textContent=r.message; } }
+$("pb-go").onclick=pinGo; $("pb-pin").addEventListener("keydown",e=>{if(e.key==="Enter")pinGo()});
+$("pb-no").onclick=()=>{ $("pinbox").style.display="none"; const f=pinResolve; pinResolve=null; f&&f(false); };
+$("btn-lock").onclick=async()=>{ await post("/api/lock",{}); showLock("Locked. Enter your PIN to continue."); };
+let secState=null;
+function fillSecurity(s){
+  secState=s;
+  $("sec-status").innerHTML=""; $("sec-status").append(el("span",{class:"dot "+(s.pin_set?"ok":"off")}), s.pin_set?"A PIN is set.":"No PIN set. Anyone using this PC can open NetMon and restart devices.");
+  $("sec-set").textContent=s.pin_set?"Change PIN":"Set a PIN"; $("sec-remove").style.display=s.pin_set?"":"none";
+  $("sec-lock").checked=!!s.lock_on_open; $("sec-lock").disabled=!s.pin_set; $("sec-min").value=s.lock_minutes||15; $("sec-pinform").style.display="none"; $("sec-btns").style.display="";
+  $("btn-lock").style.display=s.lock_on_open?"":"none";
+}
+async function secPost(body){ const r=await post("/api/security",body); const res=$("s-result"); res.className="result "+(r.ok?"ok":"bad"); res.textContent=r.message; if(r.ok){ const s=await get("/api/settings"); fillSecurity(s); } return r; }
+$("sec-set").onclick=()=>{ $("sec-pinform").style.display=""; $("sec-btns").style.display="none"; $("sec-new").value=""; $("sec-new2").value=""; $("sec-new").focus(); };
+$("sec-cancel").onclick=()=>{ $("sec-pinform").style.display="none"; $("sec-btns").style.display=""; };
+$("sec-save").onclick=()=>secPost({action:secState&&secState.pin_set?"change_pin":"set_pin",new_pin:$("sec-new").value,confirm_pin:$("sec-new2").value});
+$("sec-remove").onclick=async()=>{ if(await confirmBox("Remove the PIN?","Anyone using this PC will be able to open NetMon, change settings and restart your router or extenders.","Remove PIN")) secPost({action:"remove_pin"}); };
+$("sec-lock").onchange=()=>secPost({action:"options",lock_on_open:$("sec-lock").checked,lock_minutes:$("sec-min").value});
+$("sec-min").onchange=()=>secPost({action:"options",lock_minutes:$("sec-min").value});
+// keep the session alive only while someone is actually using NetMon (idle auto-lock)
+let lastTouch=0; function activity(){ if(locked) return; const t=Date.now(); if(t-lastTouch>60000){ lastTouch=t; post("/api/touch",{}).catch(()=>{}); } }
+["mousemove","keydown","click","wheel"].forEach(ev=>document.addEventListener(ev,activity,{passive:true}));
+async function checkLock(){ try{ const st=await get("/api/lockstate"); if(st.locked) showLock(); $("btn-lock").style.display=st.pin_set&&secState&&secState.lock_on_open?"":"none"; }catch(e){} }
+
+// ---------------- theme controls
+const THEME_ICON={system:"🖥",light:"☀",dark:"☾"}, THEME_NAME={system:"System (follows Windows)",light:"Light",dark:"Dark"};
+function updateThemeUI(){ $("btn-theme").textContent=THEME_ICON[themePref]; $("btn-theme").title="Theme: "+THEME_NAME[themePref]+" — click to change";
+  [...$("s-theme").children].forEach(b=>b.classList.toggle("on",b.dataset.v===themePref)); }
+function redrawAll(){ render(); drawLive(); if(tab==="analytics")loadAnalytics(); if(tab==="mesh")loadMesh(); if(drawerMac)loadDrawer(drawerMac,true); }
+async function setTheme(t){ themePref=t; applyTheme(); updateThemeUI(); redrawAll(); try{ await post("/api/prefs",{theme:t}); }catch(e){} }
+$("btn-theme").onclick=()=>setTheme({system:"light",light:"dark",dark:"system"}[themePref]);
+$("s-theme").addEventListener("click",e=>{const v=e.target.dataset.v; if(v) setTheme(v)});
+mqLight.addEventListener("change",()=>{ if(themePref==="system"){ applyTheme(); redrawAll(); } });
+updateThemeUI();
+
+// ---------------- device categories (3.14.0)
+const CAT = {pc:["💻","Computer"],console:["🎮","Game console"],tv:["📺","TV"],extender:["📶","Extender"],router:["🌐","Router"],
+  iphone:["📱","iPhone"],android_phone:["📱","Android phone"],tablet:["📲","Tablet"],apple_watch:["⌚","Apple Watch"],
+  android_watch:["⌚","Android watch"],washer:["🧺","Washer"],air_purifier:["🌀","Air purifier"],fridge:["🧊","Refrigerator"],
+  smart_device:["💡","Smart device"],other:["❔","Other"]};
+const CAT_GROUPS = [["Computers",["pc"]],["Gaming",["console"]],["TV",["tv"]],["Network",["extender","router"]],
+  ["Phones",["iphone","android_phone"]],["Tablets",["tablet"]],["Watches",["apple_watch","android_watch"]],
+  ["Smart home",["washer","air_purifier","fridge","smart_device"]],["Other",["other"]]];
+let dCat="";
+const catIcon = c => el("span",{class:"cat",text:(CAT[c]||CAT.other)[0],title:T((CAT[c]||CAT.other)[1])});
+const catName = c => T((CAT[c]||CAT.other)[1]);
+(function fillCatControls(){
+  for(const [g] of CAT_GROUPS) $("dcat").append(el("option",{value:g,text:T(g)}));
+  $("d-cat").append(el("option",{value:"",text:T("Automatic (NetMon guesses)")}));
+  for(const k of Object.keys(CAT)) $("d-cat").append(el("option",{value:k,text:CAT[k][0]+" "+T(CAT[k][1])}));
+})();
+const inGroup = (d,g) => !g || (CAT_GROUPS.find(x=>x[0]===g)||["",[]])[1].includes(d.category);
+$("dcat").addEventListener("change",e=>{dCat=e.target.value;renderDevices()});
+$("d-cat").addEventListener("change",async e=>{const r=await post("/api/device",{mac:drawerMac,category:e.target.value});toast(r.ok?"ok":"bad",r.ok?T("Saved."):(r.message||r.error||T("Not saved.")),4000);refresh()});
+$("d-owner").addEventListener("change",async e=>{const r=await post("/api/family",{action:"assign",mac:drawerMac,id:e.target.value});toast(r.ok?"ok":"bad",r.ok?T("Saved."):(r.message||T("Not saved.")),4000);refresh();if(tab==="family")loadFamily()});
+function fillDrawerExtra(mac){
+  const sd=(S&&S.devices||[]).find(x=>x.mac===mac)||{};
+  $("d-cat").value=sd.category_auto===false?(sd.category||""):"";
+  $("d-cat").options[0].textContent=T("Automatic (NetMon guesses)")+(sd.category_auto!==false&&sd.category?": "+catName(sd.category):"");
+  const o=$("d-owner"); o.innerHTML=""; o.append(el("option",{value:"",text:T("Nobody")}));
+  for(const m of (S&&S.family)||[]) o.append(el("option",{value:m.id,text:m.name}));
+  o.value=sd.owner||"";
+}
+
+// ---------------- family (3.14.0)
+function ownerSelect(mac, cur, members){
+  const s=el("select",{class:"f",title:T("Belongs to")}); s.append(el("option",{value:"",text:T("Nobody")}));
+  for(const m of members) s.append(el("option",{value:m.id,text:m.name}));
+  s.value=cur||""; s.addEventListener("click",e=>e.stopPropagation());
+  s.addEventListener("change",async()=>{const r=await post("/api/family",{action:"assign",mac,id:s.value});if(!r.ok)toast("bad",r.message||T("Not saved."),5000);await refresh();loadFamily()});
+  return s;
+}
+async function loadFamily(){
+  let r; try{ r=await get("/api/family"); }catch(e){ return; }
+  if(!r||!r.members) return;
+  const box=$("fam"); box.innerHTML="";
+  const members=r.members.map(m=>({id:m.id,name:m.name}));
+  if(!r.members.length) box.append(el("div",{class:"card empty",text:T("No family members yet. Add the first one above.")}));
+  for(const m of r.members){
+    const info=[`${m.online_count} ${T("of")} ${m.devices.length} ${T("devices online")}`];
+    if(m.today_bytes!=null) info.push(T("today")+" "+fb(m.today_bytes));
+    if(!m.online&&m.last_seen) info.push(T("last seen")+" "+ago(m.last_seen));
+    const ul=el("ul");
+    for(const d of m.devices) ul.append(el("li",{},el("span",{class:"dot "+(d.online?"ok":"off")}),catIcon(d.category),
+      el("a",{href:"#",text:d.label,onclick:e=>{e.preventDefault();openDrawer(d.mac)}}),ownerSelect(d.mac,m.id,members)));
+    if(!m.devices.length) ul.append(el("li",{class:"hint",text:T("No devices yet: give one to this person from the list below.")}));
+    box.append(el("div",{class:"card"},
+      el("h2",{},el("span",{class:"dot "+(m.online?"ok":"off")}),el("span",{text:m.name}),el("span",{class:"sp"}),
+        el("button",{class:"btn sm",text:T("Rename"),onclick:()=>famRename(m)}),el("button",{class:"btn sm",text:T("Remove"),onclick:()=>famRemove(m)})),
+      el("div",{class:"hint",style:"margin:0",text:(m.online?T("Online now"):T("Offline"))+" · "+info.join(" · ")}),ul));
+  }
+  const ids=new Set(members.map(m=>m.id));
+  const un=(S?S.devices:[]).filter(d=>!ids.has(d.owner||"")).sort((a,b)=>(b.online-a.online)||label(a).localeCompare(label(b)));
+  $("fam-un").textContent=un.length?`${un.length} ${T("devices")}`:"";
+  const ul=$("fam-unl"); ul.innerHTML="";
+  const list=el("ul",{style:"list-style:none;margin:0;padding:0"});
+  for(const d of un.slice(0,80)) list.append(el("li",{style:"display:flex;align-items:center;gap:6px;padding:4px 0;border-top:1px solid var(--line)"},
+    el("span",{class:"dot "+(d.online?"ok":"off")}),catIcon(d.category),el("a",{href:"#",text:label(d),onclick:e=>{e.preventDefault();openDrawer(d.mac)}}),
+    el("span",{style:"margin-left:auto"},members.length?ownerSelect(d.mac,"",members):el("span",{class:"hint",style:"margin:0",text:T("Add a person first")}))));
+  if(!un.length) list.append(el("li",{class:"empty",text:T("Every device has an owner.")}));
+  ul.append(list);
+}
+function famMsg(r){ const res=$("fam-res"); res.className="result "+(r.ok?"ok":"bad"); res.textContent=r.ok?T("Saved."):(r.message||T("Not saved.")); setTimeout(()=>{res.className="result"},4000); }
+$("fam-add").addEventListener("click",async()=>{ const n=$("fam-name").value; const r=await post("/api/family",{action:"add",name:n}); famMsg(r); if(r.ok){$("fam-name").value="";await refresh();loadFamily();} });
+$("fam-name").addEventListener("keydown",e=>{if(e.key==="Enter")$("fam-add").click()});
+async function famRename(m){ const v=await confirmBox(T("Rename")+" "+m.name,T("Enter the new name."),T("Save"),m.name); if(v===null) return;
+  const r=await post("/api/family",{action:"rename",id:m.id,name:v}); famMsg(r); await refresh(); loadFamily(); }
+async function famRemove(m){ if(!await confirmBox(T("Remove")+" "+m.name+"?",T("Their devices stay in NetMon without an owner."),T("Remove"))) return;
+  const r=await post("/api/family",{action:"remove",id:m.id}); famMsg(r); await refresh(); loadFamily(); }
+
+// ---------------- network map (3.14.0)
+let mapMode="online";
+const SVGNS="http://www.w3.org/2000/svg";
+function sv(tag,attrs){const e=document.createElementNS(SVGNS,tag);for(const[k,v] of Object.entries(attrs||{}))e.setAttribute(k,v);return e}
+async function loadMap(){
+  let r; try{ r=await get("/api/map"); }catch(e){ return; }
+  if(!r||!r.nodes) return;
+  const show=n=>n.kind!=="device"||mapMode==="all"||n.online;
+  const nodes=r.nodes.filter(show), byId=Object.fromEntries(nodes.map(n=>[n.id,n]));
+  const parent={}; for(const l of r.links){ if(byId[l.to]) parent[l.to]={id:l.from,conn:l.conn||""}; }
+  const exts=nodes.filter(n=>n.kind==="extender"), devs=nodes.filter(n=>n.kind==="device");
+  const kids=id=>devs.filter(d=>(parent[d.id]||{}).id===id);
+  const RH=26, X=[40,190,370,580], pos={}; let row=0;
+  for(const x of exts){ const k=kids(x.id); const start=row; k.forEach(d=>{pos[d.id]=[X[3],20+row*RH];row++}); if(!k.length)row++; pos[x.id]=[X[2],20+((start+row-1)/2)*RH]; }
+  for(const d of devs) if(!pos[d.id]){ pos[d.id]=[X[2],20+row*RH]; row++; }
+  const mid=20+(Math.max(row,1)-1)/2*RH; pos.router=[X[1],mid]; pos.internet=[X[0],mid];
+  const W=820, H=Math.max(120,40+row*RH);
+  const svg=sv("svg",{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:"img","aria-label":T("Network map")});
+  for(const n of nodes){ const p=parent[n.id]; if(!p||!pos[p.id]||!pos[n.id]) continue;
+    const [x1,y1]=pos[p.id],[x2,y2]=pos[n.id], cx=(x1+x2)/2, wifi=/HOST|GUEST|2G|5G|6G|MESH/.test(p.conn)&&!/WIRE|ETH/.test(p.conn);
+    svg.append(sv("path",{d:`M${x1} ${y1} C${cx} ${y1},${cx} ${y2},${x2} ${y2}`,fill:"none",class:"ln"+(wifi?" wifi":"")})); }
+  for(const n of nodes){ if(!pos[n.id]) continue; const [x,y]=pos[n.id];
+    const g=sv("g",{}), big=n.kind!=="device";
+    const c=sv("circle",{cx:x,cy:y,r:big?11:8,class:"nd",fill:n.online?C("--ok"):C("--off")}); g.append(c);
+    const t=sv("text",{x:x+(big?16:13),y:y+4}); t.textContent=(n.kind==="internet"?"☁":(CAT[n.category]||CAT.other)[0])+" "+(n.kind==="internet"?T("Internet"):n.label)+(n.this_pc?" ("+T("this PC")+")":"");
+    g.append(t);
+    const tip=sv("title",{}); tip.textContent=[n.label,n.ip,n.mac,n.online?T("online"):T("offline")].filter(Boolean).join(" · "); g.append(tip);
+    if(n.kind==="device") g.addEventListener("click",()=>openDrawer(n.id));
+    svg.append(g); }
+  const box=$("mapbox"); box.innerHTML=""; box.append(svg);
+  $("map-hint").textContent=`${exts.length} ${T("extenders")} · ${devs.length} ${T("devices")}`;
+}
+segInit("mapf","m",v=>{mapMode=v;loadMap()});
+
+// ---------------- mini window (3.14.0)
+const MINI = new URLSearchParams(location.hash.slice(1)).get("mini")==="1";
+function renderMini(){
+  if(!MINI||!S) return; const st=S.status||{};
+  $("mi-net").textContent=st.internet_ok?T("Online"):st.internet_ok===false?T("Down"):"—";
+  $("mi-net").style.color=st.internet_ok?C("--ok"):st.internet_ok===false?C("--bad"):"";
+  $("mi-dev").textContent=S.devices.filter(d=>d.online).length;
+  const m=S.mesh||[]; $("mi-ext").textContent=m.length?`${m.filter(n=>n.online).length} / ${m.length}`:"—";
+  const d=st.dsl; $("mi-dslrow").style.display=d?"":"none";
+  if(d) $("mi-dsl").textContent=(d.status||"")+(d.down_kbps!=null?` · ${(d.down_kbps/1000).toFixed(1)} Mbps`:"");
+  $("mi-speed").textContent=$("c-speed").textContent||"—";
+}
+if(MINI){ document.body.classList.add("mini"); autoOpened=true; document.title="NetMon mini"; }
+$("mi-open").addEventListener("click",()=>post("/api/show",{}).catch(()=>{}));
+
+// ---------------- language (3.14.0)
+$("s-lang").addEventListener("change",async e=>{ try{ await post("/api/prefs",{lang:e.target.value}); }catch(err){} location.reload(); });
+
+// ---------------- misc controls + timers
+segInit("lrange","l",v=>{liveMin=+v;drawLive()});
+segInit("mode","m",v=>{mode=v;drawUsage()});
+segInit("range","h",v=>{hours=+v;drawUsage()});
+let rT; window.addEventListener("resize",()=>{clearTimeout(rT);rT=setTimeout(()=>{render();drawLive();if(tab==="analytics")loadAnalytics();if(tab==="mesh")loadMesh()},150)});
+window.addEventListener("hashchange",()=>location.reload());
+if(!TOKEN){ noToken(); } else {
+  get("/api/settings").then(fillSecurity).catch(()=>{});
+  refresh(); setInterval(()=>{ if(!locked) refresh(); },10000);
+  tickLive(); setInterval(()=>{ if(!locked) tickLive().then(renderMini,()=>{}); },2000);
+  setInterval(checkLock,15000);
+}
+setInterval(()=>{if(tab==="analytics")loadAnalytics();if(tab==="mesh")loadMesh();if(tab==="map")loadMap()},60000);
+trNode(document.body);
+</script>
+</body>
+</html>

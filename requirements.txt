@@ -1,0 +1,10 @@
+tplinkrouterc6u
+asusrouter
+librouteros
+huawei-lte-api
+requests
+keyring
+psutil
+pywebview
+pystray
+Pillow

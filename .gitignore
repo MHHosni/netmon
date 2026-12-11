@@ -1,0 +1,13 @@
+build/
+dist/
+release/
+.venv*/
+__pycache__/
+*.pyc
+*.pfx
+*.db
+*.db-wal
+*.db-shm
+
+# Owner-only test data (hashes of personal names and MACs): never publish
+tests/personal_hashes.txt

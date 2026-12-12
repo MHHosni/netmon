@@ -1,0 +1,170 @@
+# Builds NetMon on a GitHub-hosted Windows machine and signs it through SignPath Foundation (spec 016).
+# Same safety steps as Build-EXE.bat. Signing runs only once the repository variable SIGNPATH_ORGANIZATION_ID
+# is set (see CODE_SIGNING_POLICY.md); until then the workflow builds, tests and keeps the unsigned files.
+name: Build and sign
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    permissions:
+      contents: write   # the draft release
+      actions: read     # SignPath reads the job and downloads the artifact
+    env:
+      SIGN: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+      PYTHONWARNINGS: ignore
+      PY: build\venv\Scripts\python.exe
+    steps:
+      - name: Get the source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+
+      - name: Check every source file against MANIFEST.sha256
+        run: |
+          python -I tools\verify_package.py .
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Build environment with hash-checked components (build.lock)
+        run: |
+          python -m venv build\venv
+          if ($LASTEXITCODE) { exit 1 }
+          & $env:PY -m pip install --disable-pip-version-check -q --require-hashes --no-deps -r build.lock
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Run the tests
+        run: |
+          & $env:PY -m unittest discover -s tests
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Build NetMon.exe
+        run: |
+          & $env:PY tools\make_release.py prepare
+          if ($LASTEXITCODE) { exit 1 }
+          & $env:PY -m PyInstaller --noconfirm --clean --log-level ERROR NetMon.spec
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Self-test the built program
+        shell: cmd
+        run: |
+          dist\NetMon\NetMon.exe --selftest > build\selftest.txt 2>&1
+          if errorlevel 1 ( type build\selftest.txt & exit /b 1 )
+          type build\selftest.txt
+
+      - name: Upload NetMon.exe for signing
+        id: exe
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: NetMon-exe-unsigned
+          path: dist/NetMon/NetMon.exe
+          if-no-files-found: error
+
+      - name: Sign NetMon.exe (SignPath)
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'netmon' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: netmon-exe
+          github-artifact-id: ${{ steps.exe.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: dist/NetMon
+
+      - name: Check the signature of NetMon.exe
+        if: env.SIGN == 'true'
+        run: |
+          $s = (Get-AuthenticodeSignature -LiteralPath dist\NetMon\NetMon.exe).Status
+          "NetMon.exe signature: $s"
+          if ($s -ne 'Valid') { exit 1 }
+
+      - name: Package the release (fingerprints of the signed exe)
+        run: |
+          & $env:PY tools\make_release.py package
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Install Inno Setup
+        run: |
+          choco install innosetup -y --no-progress
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Build the Setup
+        run: |
+          & $env:PY tools\make_release.py setup
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Upload the Setup for signing
+        id: setup
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: NetMon-setup-unsigned
+          path: release/NetMon-*-Setup.exe
+          if-no-files-found: error
+
+      - name: Sign the Setup (SignPath)
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'netmon' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: netmon-setup
+          github-artifact-id: ${{ steps.setup.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: release
+
+      - name: Check the signature of the Setup
+        if: env.SIGN == 'true'
+        run: |
+          $f = Get-Item release\NetMon-*-Setup.exe
+          $s = (Get-AuthenticodeSignature -LiteralPath $f.FullName).Status
+          "$($f.Name) signature: $s"
+          if ($s -ne 'Valid') { exit 1 }
+
+      - name: Checksums
+        run: |
+          $files = Get-Item release\NetMon-*-Setup.exe, release\NetMon-*-win64.zip
+          $files | ForEach-Object { "{0} *{1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name } |
+            Set-Content -Encoding ascii release\SHA256SUMS.txt
+          Get-Content release\SHA256SUMS.txt
+
+      - name: Keep the built files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: NetMon-release${{ env.SIGN == 'true' && '' || '-UNSIGNED' }}
+          path: |
+            release/NetMon-*-Setup.exe
+            release/NetMon-*-win64.zip
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Draft GitHub release (signed builds from a tag only)
+        if: env.SIGN == 'true' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create $env:TAG --draft --verify-tag --title "NetMon $($env:TAG.TrimStart('v'))" --generate-notes `
+            (Get-Item release\NetMon-*-Setup.exe).FullName (Get-Item release\NetMon-*-win64.zip).FullName release\SHA256SUMS.txt
+          if ($LASTEXITCODE) { exit 1 }

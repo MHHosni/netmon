@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration "netmon-exe": the GitHub artifact NetMon-exe-unsigned (a zip holding NetMon.exe).
+     Paste into SignPath: Project netmon -> Artifact configurations -> New, slug netmon-exe. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="NetMon.exe">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

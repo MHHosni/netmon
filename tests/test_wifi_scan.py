@@ -484,7 +484,7 @@ class PackagingTest(unittest.TestCase):
             self.assertIn("wifiscan", f.read())
 
     def test_version(self):
-        self.assertEqual(netmon.VERSION, "3.14.1")
+        self.assertEqual(netmon.VERSION, "3.14.2")
 
 
 if __name__ == "__main__":

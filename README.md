@@ -1,4 +1,4 @@
-# NetMon: home network monitor (version 3.14.1)
+# NetMon: home network monitor (version 3.14.2)
 
 Developed by MHosni. Free and open source under the MIT licence (see `LICENSE`).
 
@@ -22,7 +22,7 @@ NetMon works with any router. Choose the router type in **Settings → Router ty
 |---|---|---|
 | **Universal (any router)** | Devices found by scanning your network from this PC, online/offline, names where the network provides them, device makers, internet speed and usage (UPnP), outages | No |
 | **TP-Link / Mercusys** | Exact device names, Wi-Fi band or cable, OneMesh extender status and restart, router restart | Yes |
-| **ASUS** (AsusWRT / Merlin) (experimental) | Exact device names, Wi-Fi band or cable, router restart | Yes |
+| **ASUS** (AsusWRT / Merlin) (experimental) | Exact device names, Wi-Fi band or cable, router restart. Includes the TUF Gaming routers such as the TUF-AX3000 V2, and RT-AX, GT-AX and ZenWiFi models | Yes |
 | **MikroTik** (RouterOS) (experimental) | DHCP names, Wi-Fi or cable, router restart. Needs the API service; a read-only user is recommended | Yes |
 | **Huawei 4G/5G routers** (experimental) | Device names, Wi-Fi band or cable, router restart (B-series and 5G CPE with the HiLink web interface) | Yes |
 | **ZTE 4G/5G routers** (experimental) | Device names, Wi-Fi or cable (CPE and MiFi with the "goform" web interface) | Yes |
@@ -97,6 +97,20 @@ What it does and doesn't do:
 - **SmartScreen** only checks files downloaded from the internet; a file you built yourself isn't checked.
 - If **Smart App Control** is on (Windows 11), it may still block programs signed only with a personal
   certificate. It can't be told to trust one; it would have to be turned off in Windows Security.
+
+### Trusted signing for published releases (SignPath)
+Releases published on GitHub are built by GitHub Actions (`.github/workflows/release.yml`) from this repository and
+signed through SignPath Foundation, which gives free, publicly trusted signing to open-source projects. Windows then
+shows the publisher as SignPath Foundation instead of "Unknown publisher" (SmartScreen still learns a new release
+over its first downloads). The rules, team and privacy statement are in `CODE_SIGNING_POLICY.md`. Free code signing
+provided by SignPath.io, certificate by SignPath Foundation.
+
+- **Until SignPath is set up**, the workflow still builds and tests every tag and keeps the unsigned files as a
+  workflow artifact, but makes no release.
+- **To turn it on:** in SignPath create the project `netmon`, the signing policy `release-signing` and the artifact
+  configurations in `signpath\` (slugs `netmon-exe` and `netmon-setup`); in GitHub add the secret
+  `SIGNPATH_API_TOKEN` and the variable `SIGNPATH_ORGANIZATION_ID`. Pushing a tag such as `v3.14.2` then builds,
+  signs (each request approved by hand in SignPath) and drafts the release for you to publish.
 
 ## Install
 1. Quit any running NetMon: right-click its tray icon and choose **Quit**. (The Setup reminds you if you forget.)
@@ -273,6 +287,12 @@ On the **Mesh** tab:
 The version number appears next to "Home Network" at the top, at the bottom of the window, in Settings, in
 the window title, and in the tray icon's menu.
 
+- **3.14.2:** Arabic display fixes. Card titles and notes, durations, sizes, speeds, latency, times (ص/م) and
+  chart messages on the Overview, Analytics, Devices and Map tabs are now in Arabic; numbers keep their units next
+  to them; chart messages start at the right edge instead of running off the chart; the router security warnings
+  are translated. English is unchanged. When the router's UPnP stays off, NetMon now sends one notification (at
+  most weekly) with steps for your router brand, and the warning in the window gives the same steps. ASUS
+  TUF Gaming routers such as the TUF-AX3000 V2 (and RT-AX, GT-AX, ZenWiFi) are recognised by model name.
 - **3.14.1:** a new app icon, the glass radar, in the window, tray, taskbar, Setup and Start menu, with a
   simpler, bolder version at the smallest sizes. The router address is found automatically (the PC's default
   gateway) instead of assuming 192.168.0.1. Security scans (bandit and pip-audit); UPnP now only follows

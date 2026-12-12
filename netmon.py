@@ -37,7 +37,7 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urljoin, urlparse
 
-VERSION = "3.14.1"
+VERSION = "3.14.2"
 DEVELOPER = "MHosni"                                 # shown as "Developed by MHosni" (3.14.0)
 
 FROZEN = bool(getattr(sys, "frozen", False))          # running as NetMon.exe (PyInstaller build)
@@ -78,7 +78,8 @@ DEFAULT_CONFIG = {
     "watched_offline_minutes": 10,
     "notify_mesh": True,
     "notify_mesh_health": True,       # notify when an extender keeps dropping or stops answering
-    "notify_dsl": True,               # notify when the DSL line drops, comes back or its noise margin is low (3.12.0)
+    "notify_dsl": True,
+    "notify_upnp": True,              # notify once (at most weekly) when the router's UPnP stays off (3.14.2)               # notify when the DSL line drops, comes back or its noise margin is low (3.12.0)
     "mesh_drop_alert": 3,
     "mesh_quiet_start": "",          # extender notifications off between these local times ("HH:MM"; "" = off)
     "mesh_quiet_end": "",             # "keeps dropping" = this many drops within an hour (2-20)
@@ -901,7 +902,7 @@ def detect_router(cfg):
     try:
         text, headers = fetch(base + "/")
         m = re.search(r"<title>([^<]{0,120})</title>", text, re.I)
-        info["title"] = (m.group(1) if m else "") + " " + " ".join(re.findall(r"(?:ZXHN|HG|Archer|RT-|GT-|DG|B\d{3})[\w-]{2,12}", text)[:5])
+        info["title"] = (m.group(1) if m else "") + " " + " ".join(re.findall(r"(?:ZXHN|HG|Archer|RT-|GT-|TUF-|DG|B\d{3})[\w-]{2,12}", text)[:5])
         info["server"] = headers.get("Server", "")
         info["hg"] = drivers.hg_csrf(text) is not None      # Huawei HG/DG web interface (DG8045, HG633, ...)
     except Exception:
@@ -1990,6 +1991,29 @@ class Monitor:
                 if self.cfg["notify_internet"]:
                     self.notify("Internet is down", "Your internet connection stopped working.")
 
+    def upnp_help_text(self):
+        return upnp_help(self.router_type())
+
+    def _upnp_watch(self, ok, t=None):
+        """3.14.2: after UPnP has failed for UPNP_NOTICE_AFTER, log it once and notify (at most weekly)."""
+        t = now() if t is None else t
+        if ok:
+            self.upnp_bad_since = None
+            return
+        if getattr(self, "upnp_bad_since", None) is None:
+            self.upnp_bad_since = t
+            return
+        if t - self.upnp_bad_since < UPNP_NOTICE_AFTER:
+            return
+        last = self.db.kv_get("upnp_notified") or 0
+        if t - last < UPNP_RENOTIFY:
+            return
+        self.db.kv_set("upnp_notified", t)
+        help_text = self.upnp_help_text()
+        self.db.event("system", "The router's UPnP isn't answering, so internet speed and usage can't be shown." + " " + help_text)
+        if self.cfg.get("notify_upnp", True) is not False:
+            self.notify("Turn on UPnP in your router", help_text)
+
     # --- fast "live" loop: internet counters every LIVE_SECONDS (UPnP needs no router login) ---
     LIVE_SECONDS = 2
 
@@ -2024,6 +2048,7 @@ class Monitor:
                 pc_tx = (counter_delta(pc[1], last_pc[2]) or 0) / secs
             last_pc = (t, pc[0], pc[1]) if pc else None
             self.status["wan_ok"] = cur is not None
+            self._upnp_watch(cur is not None, t)
             self.status["wan_error"] = None if cur else self.wan.last_error
             rx_rate = tx_rate = None
             if cur is not None and self.last_wan:
@@ -2797,6 +2822,7 @@ def make_handler(db, monitor, guard):
                 today, month = wan_totals(db, monitor)
                 self._json({"points": monitor.live_points(since), "speed_rx": st["speed_rx"], "speed_tx": st["speed_tx"],
                             "pc_rx": st["pc_rx"], "pc_tx": st["pc_tx"], "wan_ok": st["wan_ok"], "now": now(),
+                            "upnp_help": monitor.upnp_help_text(),
                             "wan_today": today, "wan_month": month})
             elif u.path == "/api/settings":
                 c = monitor.cfg
@@ -2819,6 +2845,7 @@ def make_handler(db, monitor, guard):
                             "theme": c.get("theme", "system"),
                             "alert_router_cpu": c.get("alert_router_cpu", 90), "alert_router_mem": c.get("alert_router_mem", 95),
                             "router_type": c.get("router_type", "auto"), "router_type_used": monitor.router_type(),
+                            "notify_upnp": c.get("notify_upnp", True) is not False,
                             "router_ssl": bool(c.get("router_ssl")), "drivers": drivers.DRIVER_INFO,
                             "detected": monitor.detected,
                             "pin_set": guard.pin_set(), "lock_on_open": bool(c.get("lock_on_open")),
@@ -3119,7 +3146,7 @@ def save_settings(monitor, data, test_lock):
     if changed_login:
         c["router_client"] = "auto"
     for k in ("notify_new_device", "notify_internet", "notify_mesh", "notify_mesh_health", "wifi_auto_scan",
-              "ext_read", "notify_dsl", "mini_on_top", "mini_open_at_start"):
+              "ext_read", "notify_dsl", "notify_upnp", "mini_on_top", "mini_open_at_start"):
         if k in data:
             c[k] = data[k] is True
     if drop_alert is not None:
@@ -3445,8 +3472,37 @@ NOTIFY_AR = {
     "DSL line down": "خط DSL منقطع",
     "DSL line back up": "عاد خط DSL",
     "DSL noise margin low": "هامش الضوضاء في خط DSL منخفض",
+    "Turn on UPnP in your router": "شغّل UPnP في الراوتر",
+    "TP-Link: open the router's page, go to Advanced → NAT Forwarding → UPnP and turn it on. If Windows asked, allow NetMon on Private networks.": "TP-Link: افتح صفحة الراوتر، ثم Advanced ← NAT Forwarding ← UPnP وشغّله. إذا سألك Windows، اسمح لـ NetMon على الشبكات الخاصة.",
+    "ASUS: open the router's page, go to WAN → Internet Connection, set Enable UPnP to Yes and press Apply. If Windows asked, allow NetMon on Private networks.": "ASUS: افتح صفحة الراوتر، ثم WAN ← Internet Connection، واضبط Enable UPnP على Yes واضغط Apply. إذا سألك Windows، اسمح لـ NetMon على الشبكات الخاصة.",
+    "MikroTik: in IP → UPnP tick Enabled, then add the LAN interface as internal and the WAN interface as external. If Windows asked, allow NetMon on Private networks.": "MikroTik: في IP ← UPnP فعّل Enabled، ثم أضف واجهة الشبكة المحلية كداخلية وواجهة WAN كخارجية. إذا سألك Windows، اسمح لـ NetMon على الشبكات الخاصة.",
+    "Huawei: open the router's page and turn on UPnP (usually under Advanced or Forward Rules). If Windows asked, allow NetMon on Private networks.": "Huawei: افتح صفحة الراوتر وشغّل UPnP (عادةً ضمن Advanced أو Forward Rules). إذا سألك Windows، اسمح لـ NetMon على الشبكات الخاصة.",
+    "4G/5G router: open the router's page and turn on UPnP (usually under Advanced or Security settings). If Windows asked, allow NetMon on Private networks.": "راوتر 4G/5G: افتح صفحة الراوتر وشغّل UPnP (عادةً ضمن الإعدادات المتقدمة أو الأمان). إذا سألك Windows، اسمح لـ NetMon على الشبكات الخاصة.",
+    "Open your router's page and turn on UPnP (usually under Advanced, NAT or Network settings). If Windows asked, allow NetMon on Private networks.": "افتح صفحة الراوتر وشغّل UPnP (عادةً ضمن Advanced أو NAT أو إعدادات الشبكة). إذا سألك Windows، اسمح لـ NetMon على الشبكات الخاصة.",
     "NetMon": "NetMon",
 }
+
+
+# 3.14.2: how to turn on UPnP, by router brand (menu paths only where known)
+UPNP_HELP = {
+    "tplink": "TP-Link: open the router's page, go to Advanced → NAT Forwarding → UPnP and turn it on. If Windows asked, allow NetMon on Private networks.",
+    "asus": "ASUS: open the router's page, go to WAN → Internet Connection, set Enable UPnP to Yes and press Apply. If Windows asked, allow NetMon on Private networks.",
+    "mikrotik": "MikroTik: in IP → UPnP tick Enabled, then add the LAN interface as internal and the WAN interface as external. If Windows asked, allow NetMon on Private networks.",
+    "huawei_hg": "Huawei: open the router's page and turn on UPnP (usually under Advanced or Forward Rules). If Windows asked, allow NetMon on Private networks.",
+    "mobile": "4G/5G router: open the router's page and turn on UPnP (usually under Advanced or Security settings). If Windows asked, allow NetMon on Private networks.",
+    "other": "Open your router's page and turn on UPnP (usually under Advanced, NAT or Network settings). If Windows asked, allow NetMon on Private networks.",
+}
+UPNP_NOTICE_AFTER = 300            # seconds of failing UPnP before telling the user
+UPNP_RENOTIFY = 7 * 86400          # at most one UPnP notification a week (kv upnp_notified)
+
+
+def upnp_help(router_type):
+    """Steps to turn on UPnP for this kind of router (3.14.2)."""
+    if router_type in ("tplink", "asus", "mikrotik", "huawei_hg"):
+        return UPNP_HELP[router_type]
+    if router_type in ("huawei", "zte"):
+        return UPNP_HELP["mobile"]
+    return UPNP_HELP["other"]
 
 
 def t(lang, english):

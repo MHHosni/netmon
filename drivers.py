@@ -906,13 +906,15 @@ def classify(info):
         t = "huawei_hg"
     elif "mikrotik" in text or "routeros" in text or "routerboard" in text or info.get("api8728"):
         t = "mikrotik"
-    elif "asus" in text:
+    elif "asus" in text or re.search(r"\b(?:tuf|rt|gt)-ax\w*|\bzenwifi\b", text):   # model names (3.14.2)
         t = "asus"
     elif "tp-link" in text or "tplink" in text or "mercusys" in text or "archer" in text:
         t = "tplink"
     else:
         t = "universal"
     vendor = next((v for v in ("TP-Link", "ASUS", "MikroTik", "Huawei", "ZTE", "Mercusys") if v.lower() in text), "")
+    if t == "asus" and not vendor:
+        vendor = "ASUS"
     if t == "huawei_hg" and not vendor:
         vendor = "Huawei"
     return {"type": t, "vendor": vendor, "warnings": warnings}

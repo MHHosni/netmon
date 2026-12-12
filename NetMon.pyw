@@ -184,7 +184,7 @@ def main():
 
         def notify(title, msg):
             try:
-                tray.notify(msg, netmon.t(monitor.cfg.get("lang", "en"), title))
+                tray.notify(netmon.t(monitor.cfg.get("lang", "en"), msg), netmon.t(monitor.cfg.get("lang", "en"), title))
             except Exception:
                 pass
         monitor.notify = notify

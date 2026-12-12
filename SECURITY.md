@@ -1,4 +1,4 @@
-# NetMon security (version 3.14.1)
+# NetMon security (version 3.14.2)
 
 NetMon was hardened using the **OWASP Application Security Verification Standard (ASVS) 5.0.0** as the
 reference. The sections below list the controls under the ASVS chapter they relate to. This is a self-assessment
@@ -352,6 +352,14 @@ NetMon 3.4.0 ships as a Windows program built with PyInstaller. Security choices
 - **What a personal certificate can't do:** other PCs don't trust it and still warn ("Unknown publisher",
   SmartScreen). SmartScreen checks only downloaded files. Smart App Control, if on, may still block programs
   signed only with it.
+- **Published releases (3.14.2): SignPath Foundation.** GitHub Actions builds the release from the public repository
+  on a GitHub-hosted Windows machine with the same checks as Build-EXE.bat (manifest check, `--require-hashes`, all
+  tests, self-test). NetMon.exe is signed first, so the release fingerprints and the Setup's file list match the signed
+  file; then the Setup is signed. Each request is approved by hand in SignPath, both signatures are checked, and the
+  workflow only creates a **draft** release for the owner to publish. The workflow has read-only permissions except
+  for that release, pins every action to a commit, keeps no checkout credentials, and reads the SignPath token only
+  from a repository secret. The certificate belongs to SignPath Foundation, so the owner's name is not in it. See
+  `CODE_SIGNING_POLICY.md`. The uninstaller inside the Setup is not separately signed in this path.
 - **Setup program (3.7.0):** built with Inno Setup 6 or 7 from `installer\NetMon.iss`. It installs per user
   (`PrivilegesRequired=lowest`, no administrator rights) into `%LOCALAPPDATA%\NetMon\app`, deletes the old
   program folder first so no stale or planted files remain, never touches the data folder on install, asks you to
@@ -390,7 +398,13 @@ NetMon 3.4.0 ships as a Windows program built with PyInstaller. Security choices
   component in the build against the public vulnerability database) were run. pip-audit found no known
   vulnerabilities. Bandit's one real finding, UPnP addresses from the network, is fixed (see UPnP below). The
   rest are false alarms: the fixed netsh/ping commands, SQL built only from fixed numbers, `0.0.0.0` compared as
-  data, `random` used only for demo data, and `Crypto` being the maintained pycryptodome.
+  data, `random` used only for demo data, and `Crypto` being the maintained pycryptodome. detect-secrets 1.5.0
+  checked the GitHub upload for passwords and keys: its one real finding, fingerprints of personal names and MACs
+  in a test, was moved to a local-only file. ESLint 10.16 with eslint-plugin-security 4.2 checked the dashboard's
+  JavaScript: no real findings (`innerHTML` is only ever set to "", no eval or generated code).
+- **Arabic text (3.14.2):** translations, including the whole-string patterns for text built at run time, only
+  replace text that is already set with `textContent` or drawn on a canvas; they never create HTML. Server
+  messages shown in the page use `dir="auto"`. The Content Security Policy is unchanged.
 - **Downloads at runtime:** the device-maker list is downloaded over HTTPS from the IEEE.
 
 ## Known limitations
@@ -404,14 +418,16 @@ NetMon 3.4.0 ships as a Windows program built with PyInstaller. Security choices
 - **Experimental drivers:** the Huawei (4G and DSL) and ZTE drivers follow published interfaces but haven't been
   tested on real devices. The Huawei DSL driver's error handling and Wi-Fi band mapping follow the HG web
   interface's conventions and may differ on some firmware.
-- **UPnP:** NetMon reads traffic counters through UPnP, which you must leave enabled on the router. UPnP also lets
+- **UPnP:** NetMon reads traffic counters through UPnP, which you must leave enabled on the router. Since 3.14.2,
+  NetMon tells you once (then at most weekly; Settings → "Notify me when the router's UPnP is off") when UPnP has
+  not answered for 5 minutes, with steps for your router brand. NetMon never turns UPnP on itself. UPnP also lets
   programs on your network open ports on the router. If you prefer it off, NetMon keeps working without
   whole-home speed and usage. Since 3.14.1, NetMon only follows UPnP addresses that are http or https to a
   home-network IP literal (`upnp_url_ok`), for both the address a device announces and the control address in
   its description. A device on your network therefore can't point NetMon at a local file, a website or this
   PC's own dashboard. Replies are read up to 1 MB.
 - **Unsigned by default:** without a code-signing certificate, NetMon.exe has no trusted publisher, so Windows
-  SmartScreen warns on first run. A personal certificate fixes this on your own PC only. Some antivirus tools also flag PyInstaller-built programs by mistake. Check the
+  SmartScreen warns on first run. A personal certificate fixes this on your own PC only; releases from GitHub are signed through SignPath Foundation (3.14.2). Some antivirus tools also flag PyInstaller-built programs by mistake. Check the
   fingerprint, or sign the build.
 - **Component fingerprints come from the first build:** `build.lock`'s hashes are taken from the files PyPI served
   on the first build (trust on first use). They stop later changes, not a file that was already bad then.

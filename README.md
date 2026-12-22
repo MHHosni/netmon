@@ -12,6 +12,26 @@ NetMon is a small Windows app that works with **any home router**. It shows:
 - outages
 
 It runs quietly in the system tray and pops up a Windows notification when a new device joins or the internet drops.
+Your data stays on your PC: there is no NetMon cloud service or account. A new install starts empty and finds your own
+router and devices.
+
+## What's new in 3.16.3
+- **Smart cameras** have their own device type and their own **Cameras** section in the Devices filter, in English and
+  Arabic. NetMon recognises them by name, maker or model (for example TP-Link Tapo). A type you chose yourself stays
+  as it is.
+
+This release also brings everything added since the 3.14.1 release:
+- **Devices the router leaves out (3.16.1).** Some routers don't list every device connected through an extender, so
+  NetMon showed them offline or late. NetMon now also asks the network itself, and a device that answers counts as online.
+- **Fewer false "offline" messages (3.16.2).** A device counts as offline after 4 minutes without a sign of it, instead of
+  90 seconds.
+- **Refresh button (3.16.2)** on the Devices tab: checks the network and reads the router straight away.
+- **Device usage while connected (3.16.0):** how long each device has been online, what it used during that visit, and
+  its recent connections.
+- **This PC's Wi-Fi and activity per device (3.15.1)**, and safer handling of Windows tools and log lines.
+- **Router guard, open ports and activity timelines (3.15.0).**
+
+The full list is under **Version** at the end.
 
 ## Supported routers
 NetMon works with any router. Choose the router type in **Settings → Router type**, or leave it on
@@ -57,8 +77,38 @@ NetMon works with any router. Choose the router type in **Settings → Router ty
 - **Mesh extenders and access points:** for any brand, open the device on the Devices tab and tick
   **"This is a mesh extender / access point"**. It then appears on the Mesh tab with its status and history.
 
-## Build NetMon.exe (one time, on your PC)
-NetMon is a normal Windows program, `NetMon.exe`, installed by a Setup program. You build both once from this kit:
+## Download
+Get NetMon from the Releases page: https://github.com/MHHosni/netmon/releases. Each release has the Setup, a
+portable zip and `SHA256SUMS.txt`. Check a download in PowerShell with `Get-FileHash <file>` and compare it with
+the line for that file in `SHA256SUMS.txt`. The repository itself holds only the source, not the downloads.
+
+## Install
+1. Quit any running NetMon: right-click its tray icon and choose **Quit**. (The Setup reminds you if you forget.)
+2. Run **`NetMon-<version>-Setup.exe`** (from the Releases page, or from the `release` folder if you built it). It:
+   - installs for **your account only**, with no administrator prompt, to `%LOCALAPPDATA%\NetMon\app` (the
+     same place as before, so an older NetMon is upgraded in place)
+   - adds NetMon to the Start menu, and optionally a desktop shortcut and **start with Windows** (you can change
+     this later in Settings)
+   - checks every installed file against the fingerprints built into the Setup, and (when signed) that
+     NetMon.exe is still signed, and warns if anything doesn't match
+   - removes the old Python-based NetMon environment, and keeps your settings, PIN and history
+   - adds NetMon to **Settings → Apps → Installed apps**, where you can uninstall it
+3. Or use the zip: unzip `NetMon-<version>-win64.zip`, open the `NetMon-<version>` folder and double-click
+   **Install.bat**. It checks **every file** against the fingerprints, refuses to install if anything was changed
+   or added (for example, a planted DLL), and shows whether NetMon.exe is signed.
+4. The Setup and the release zip are self-contained: you can copy either to another Windows PC. That PC doesn't
+   need Python.
+
+**Windows SmartScreen:** NetMon isn't signed by a public authority, so Windows may show "Windows protected your PC"
+the first time. Click **More info → Run anyway** only if you built the file yourself, or downloaded it from the
+Releases page and its fingerprint matches `SHA256SUMS.txt`.
+
+**To remove NetMon,** use **Settings → Apps → Installed apps → NetMon → Uninstall** (or
+`%LOCALAPPDATA%\NetMon\Uninstall.bat` if you installed with Install.bat). It removes the shortcuts and the saved
+passwords and PIN, and asks whether to delete your history (No keeps it).
+
+## Build NetMon yourself (optional)
+Most people can use the Setup from the Releases page. To build `NetMon.exe` and the Setup from this source instead:
 1. You need **Python 3** for the build only. Download it from **python.org/downloads** (only from there) and tick
    **"Add python.exe to PATH"**. The finished NetMon.exe doesn't need Python.
 2. For the Setup program, install **Inno Setup 6 or 7** (free, from **jrsoftware.org/isdl.php**). If it's missing and
@@ -66,7 +116,7 @@ NetMon is a normal Windows program, `NetMon.exe`, installed by a Setup program. 
    30 seconds). Without it the build still makes the release folder with Install.bat.
 3. Optional, to sign NetMon.exe and the Setup so Windows on **this PC** shows them as signed: see
    **Code signing** below. Do this before building.
-4. Unzip the kit into an empty folder and double-click **Build-EXE.bat**. It:
+4. Put this source in an empty folder and double-click **Build-EXE.bat**. It:
    - checks the kit's files against their fingerprints
    - creates a **clean, isolated build environment** and downloads the components; the exact versions and their
      SHA-256 fingerprints are recorded in `build.lock` on the first build, and later builds install only files
@@ -111,37 +161,6 @@ signature for now.
 GitHub Actions (`.github/workflows/release.yml`) builds and tests every `v` tag from this repository with the same
 checks as Build-EXE.bat and keeps the unsigned files as a workflow artifact. It signs nothing and makes no release.
 
-## Download
-Get NetMon from the Releases page: https://github.com/MHHosni/netmon/releases. Each release has the Setup, a
-portable zip and `SHA256SUMS.txt`. Check a download in PowerShell with `Get-FileHash <file>` and compare it with
-the line for that file in `SHA256SUMS.txt`. The repository itself holds only the source, not the downloads.
-
-## Install
-1. Quit any running NetMon: right-click its tray icon and choose **Quit**. (The Setup reminds you if you forget.)
-2. Run **`release\NetMon-<version>-Setup.exe`**. It:
-   - installs for **your account only**, with no administrator prompt, to `%LOCALAPPDATA%\NetMon\app` (the
-     same place as before, so an older NetMon is upgraded in place)
-   - adds NetMon to the Start menu, and optionally a desktop shortcut and **start with Windows** (you can change
-     this later in Settings)
-   - checks every installed file against the fingerprints built into the Setup, and (when signed) that
-     NetMon.exe is still signed, and warns if anything doesn't match
-   - removes the old Python-based NetMon environment, and keeps your settings, PIN and history
-   - adds NetMon to **Settings → Apps → Installed apps**, where you can uninstall it
-3. Without Inno Setup, use the release folder instead: open `release\NetMon-<version>` and double-click
-   **Install.bat**. It checks **every file** against the fingerprints, refuses to install if anything was changed
-   or added (for example, a planted DLL), and shows whether NetMon.exe is signed.
-4. The Setup and the release zip are self-contained: you can copy either to another Windows PC. That PC doesn't
-   need Python.
-
-**Windows SmartScreen:** unless you signed it with a certificate from a public authority, a NetMon.exe or Setup
-copied to another PC isn't from a known publisher, so Windows may show "Windows protected your PC" the first time.
-Click **More info → Run anyway** only for files you built yourself. Their fingerprints are in
-`NetMon-<version>-win64.sha256.txt`.
-
-**To remove NetMon,** use **Settings → Apps → Installed apps → NetMon → Uninstall** (or
-`%LOCALAPPDATA%\NetMon\Uninstall.bat` if you installed with Install.bat). It removes the shortcuts and the saved
-passwords and PIN, and asks whether to delete your history (No keeps it).
-
 ## Language
 - Settings → **Language / اللغة**: **English** or **العربية** (Arabic). Arabic shows the dashboard right to left and
   translates notification titles. The page reloads to switch.
@@ -163,11 +182,15 @@ passwords and PIN, and asks whether to delete your history (No keeps it).
 - Open NetMon from the **desktop icon**.
 - Closing the window keeps NetMon running in the **tray** (bottom-right, near the clock). Right-click the tray icon and choose **Quit** to stop it.
 - The tabs:
-  - **Overview:** internet status, live speed, data usage, mesh status, who's online now, and recent activity.
-  - **Devices:** every device with its maker, IP, connection and time online today. You can filter
-    (online / not trusted / new) or search. **Click a device** to open its details: rename it, mark it
-    Trusted or Watch, see its connection history for the last 7 days, the hours it's usually online,
-    how often it disconnects, and its event history.
+  - **Overview:** internet status, live speed, data usage, this PC's Wi-Fi signal, mesh status, who's online now, and
+    recent activity.
+  - **Devices:** every device with its type, maker, IP, connection, time online today, speed and data.
+    - Filter (online / not trusted / new, or by device type such as **Cameras**), sort or search.
+    - **Refresh** checks the network and reads the router straight away.
+    - **Online now: this visit** shows how long each device has been connected and what it has used since it joined.
+    - **Open ports on your router** and **This PC's connections** are on this tab too.
+    - **Click a device** to open its details: rename it, change its type, mark it Trusted or Watch, and see its recent
+      connections, its history for the last 7 days, the hours it's usually online and how often it disconnects.
   - **Analytics:** for 24 h, 7 days or 30 days:
     - internet uptime and outages, and latency
     - the "who was online" timeline
@@ -191,9 +214,9 @@ passwords and PIN, and asks whether to delete your history (No keeps it).
   every few months. Phones using a private (randomized) address don't reveal their maker.
 
 ## Mesh network
-The **Mesh network** panel shows the router and your three OneMesh extenders (RE450, RE200, RE450): whether
-each is connected, its IP address, and whether its Wi-Fi link to the router is 2.4 GHz or 5 GHz. The router only reports
-the IP of one extender, so NetMon suggests the others from a quick scan of your home network every 5 minutes. Before
+The **Mesh network** panel shows the router and each of your extenders: whether it is connected, its IP address, and
+whether its Wi-Fi link to the router is 2.4 GHz or 5 GHz. Some routers don't report every extender's IP address, so
+NetMon suggests the missing ones from a quick scan of your home network every 5 minutes. Before
 Restart or Open page work for an extender, confirm its IP address with **Set address** (check it in the extender's
 own settings or the router's client list; a reserved address in the router keeps it from changing). NetMon only
 sends a password to an address you confirmed. If an extender drops off, you
@@ -243,7 +266,7 @@ nearby networks this PC's Wi-Fi adapter can hear (the PC can stay connected by c
 On the **Mesh** tab:
 - **Restart** next to an extender signs in to that extender and restarts it. Use it when an extender is slow or
   unstable. Devices near it lose Wi-Fi for about 1–2 minutes. OneMesh extenders normally use the router's
-  password; if yours is different, enter it in Settings → Notifications & more → Extender password.
+  password; if yours is different, enter it in Settings → Mesh extenders.
 - **Restart router** restarts the main router. The whole home loses internet for about 1–2 minutes, and all
   extenders reconnect by themselves. Use it when an extender has **dropped off completely**: NetMon can't reach
   an extender that isn't connected, so it can't restart it directly.
@@ -258,16 +281,26 @@ On the **Mesh** tab:
 - **Speed, the live chart, and Used today / This month** update **every 2 seconds**.
 - **The device list** (who's online) updates every **30 seconds** by default. Each check needs a router login,
   so you can set it from 20 seconds up to 10 minutes in Settings → Notifications & more.
+- **Devices the router doesn't list:** NetMon checks the addresses of devices it knows shortly before every router read,
+  and the whole home network every 5 minutes. A new device that the router leaves out can take up to about 5 minutes
+  to appear, and a sleeping phone may take longer.
+- **Going offline:** a device counts as offline after 4 minutes without a sign of it (longer if you set slow updates), so
+  one that has just left still shows as online for a few minutes.
+- **Refresh** on the Devices tab doesn't wait for the next check. It can be used once every 10 seconds.
 
 ## Where the numbers come from
 - **Speed now, Used today and This month** show your total internet download and upload. The router reports
-  these over **UPnP**, so they need no login and work even though your router has no Traffic Statistics page.
+  these over **UPnP**, so they need no login.
   If they show "needs router UPnP", turn on UPnP in the router (Advanced → NAT Forwarding → UPnP).
-  If Windows Firewall asks about Python, click **Allow** for Private networks.
-- **Per-device usage:** your router doesn't report usage for each device, so NetMon can only measure
-  **this PC**. The others show "—".
-- **Devices** come from the router's client list. Entries with no IP address (Wi-Fi "probes", usually from
-  phones nearby) are ignored.
+  If Windows Firewall asks about NetMon, click **Allow** for Private networks.
+- **Per-device usage** depends on your router:
+  - If it reports data per device, NetMon shows each device's speed and data. On some TP-Link routers you first turn on
+    Traffic Statistics (Advanced → System Tools → Statistics).
+  - If it only counts packets for Wi-Fi devices (like the Archer VR600), NetMon shows **Busy**, **Active** or **Quiet**
+    and packets instead of data.
+  - This PC's own data is always measured. Anything the router doesn't report shows "—".
+- **Devices** come from the router's client list, plus devices that answer NetMon's own network check. Entries
+  with no IP address (Wi-Fi "probes", usually from phones nearby) are ignored.
 
 ## Reliability
 - **After the PC sleeps or NetMon is closed,** NetMon notes the gap in Activity and starts fresh, instead of
@@ -277,25 +310,19 @@ On the **Mesh** tab:
 - **If the device list hasn't updated for a while,** a warning appears at the top.
 
 ## Good to know
-- **The router allows one admin login at a time.** NetMon signs in for about a second each minute.
+- **The router allows one admin login at a time.** NetMon signs in for about a second at every check.
   If you're logged in to your router's page in a browser at that moment, one of you may get logged out.
 - **NetMon stops trying after a wrong password**, so the router doesn't lock you out. Fix the password
   in Settings and it starts again.
 - **Your data** is in `%LOCALAPPDATA%\NetMon\data`: history in `netmon.db`, the log in `netmon.log`.
 - **Try it with fake data:** run `py netmon.py demo` from the kit folder. This needs Python.
 - **Troubleshooting:** run `%LOCALAPPDATA%\NetMon\app\NetMon.exe --probe`. It checks the router, UPnP and
-  this PC's counters, and opens the results in Notepad (MAC addresses partly hidden). It checks the router login, UPnP and the
-  PC counters, and prints what works.
+  this PC's counters, and opens the results in Notepad (MAC addresses partly hidden).
 
 ## Version
 The version number appears next to "Home Network" at the top, at the bottom of the window, in Settings, in
 the window title, and in the tray icon's menu.
 
-- **3.15.1:** This PC's Wi-Fi on the Overview: signal, network, band and channel, link speed and a weak-signal hint,
-  straight from Windows (or "Connected by cable"). Activity per Wi-Fi device: on routers that report packets but not
-  data per device (like the VR600), the Speed column shows Busy, Active or Quiet with packets per second, and the
-  list can be sorted by "Busiest now". Hardening: Windows tools (`ping`, `arp`, `netsh`, PowerShell) run by their full
-  System32 path, and log lines are cleaned so a device can't add a fake entry to the log.
 - **3.16.3:** **Smart camera** device type with its own **Cameras** section in the Devices filter. Cameras are recognised
   by name, maker or model (for example TP-Link Tapo). A type you chose yourself stays as it is: open the device and
   change **Device type** to move it.
@@ -312,15 +339,20 @@ the window title, and in the tray icon's menu.
   showing, for every device online now, how long it has been connected and what it has used since joining. Usage is
   data where the router reports it (or for this PC), packets for Wi-Fi devices on routers like the VR600, otherwise
   "—".
-- **3.15.0:** SignPath Foundation turned the project down, so the SignPath signing setup is removed and the
-  GitHub workflow only builds and tests. Speed and data per device: each device's current speed and its data today and this month, sortable by
+- **3.15.1:** This PC's Wi-Fi on the Overview: signal, network, band and channel, link speed and a weak-signal hint,
+  straight from Windows (or "Connected by cable"). Activity per Wi-Fi device: on routers that report packets but not
+  data per device (like the VR600), the Speed column shows Busy, Active or Quiet with packets per second, and the
+  list can be sorted by "Busiest now". Hardening: Windows tools (`ping`, `arp`, `netsh`, PowerShell) run by their full
+  System32 path, and log lines are cleaned so a device can't add a fake entry to the log.
+- **3.15.0:** Speed and data per device: each device's current speed and its data today and this month, sortable by
   usage, with week and month totals on family cards (needs a router that reports per-device counters; otherwise
   NetMon says how to turn them on). Device activity timeline: data per day and busiest hours in a device's
   details, and a 7-day timeline per family member. "This PC's connections" lists the sites this PC talks to.
   Router guard: NetMon only logs in to the router it knows, warns when a different device answers at the router's
   address, and pauses when the laptop is on another network. Open ports: the router's UPnP port mappings, with
   warnings for new and risky ones. Extender signal where the router reports it, and an extender health history
-  export (CSV or JSON). Arabic for the Mesh tab and every Activity message.
+  export (CSV or JSON). Arabic for the Mesh tab and every Activity message. SignPath Foundation turned the project
+  down, so the SignPath signing setup is removed and the GitHub workflow only builds and tests.
 - **3.14.3:** Clean-up release, no new features. The docs now say plainly that the files published so far are
   signed only with a personal, self-signed certificate (check downloads against `SHA256SUMS.txt`). The repository no longer stores the Setup and zip
   (they are on the Releases page). `netmon.py` was split: settings, log, secrets and the database moved to

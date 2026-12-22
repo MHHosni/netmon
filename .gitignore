@@ -1,0 +1,15 @@
+build/
+dist/
+release/
+# Release downloads live on the Releases page, not in git (3.14.3)
+download/
+.venv*/
+__pycache__/
+*.pyc
+*.pfx
+*.db
+*.db-wal
+*.db-shm
+
+# Owner-only test data (hashes of personal names and MACs): never publish
+tests/personal_hashes.txt

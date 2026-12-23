@@ -137,7 +137,7 @@ def make_handler(db, monitor, guard, core=None):
     OPEN_GET = {"/api/lockstate"}                       # allowed while locked (token still required)
     OPEN_POST = {"/api/unlock", "/api/touch", "/api/lock"}
     SENSITIVE = {"/api/settings", "/api/restart_router", "/api/restart_extender", "/api/forget", "/api/security",
-                 "/api/mesh_ip", "/api/autostart", "/api/export_log", "/api/block", "/api/export_mesh"}   # /api/mesh_snooze is regular: it only holds back notifications
+                 "/api/mesh_ip", "/api/mesh_node", "/api/autostart", "/api/export_log", "/api/block", "/api/export_mesh"}   # /api/mesh_snooze is regular: it only holds back notifications
 
     class H(BaseHTTPRequestHandler):
         server_version = "NetMon"

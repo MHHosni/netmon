@@ -209,6 +209,20 @@ def upnp_url_ok(url):
         return False
 
 
+class _UpnpRedirects(urllib.request.HTTPRedirectHandler):
+    """A device could announce a home-network address and then redirect elsewhere: check every hop (3.16.3)."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not upnp_url_ok(newurl):
+            raise urllib.error.HTTPError(req.full_url, code, "redirect to an address outside the home network refused",
+                                         headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def upnp_open(req, timeout=4):
+    """Open a UPnP address that passed upnp_url_ok; redirects must pass it too."""
+    return urllib.request.build_opener(_UpnpRedirects).open(req, timeout=timeout)
+
+
 def find_service_url(xml, location, kinds):
     """The control address of the first service whose type contains one of `kinds` in a UPnP description, as
     (url, service type); (None, None) when there is none or it isn't a home-network http address."""
@@ -305,7 +319,7 @@ class UPnPWan:
     def _find_control(self, location, kinds=("WANCommonInterfaceConfig",)):
         if not upnp_url_ok(location):
             raise ValueError("not a home-network http address")
-        with urllib.request.urlopen(location, timeout=4) as r:  # nosec B310 - checked by upnp_url_ok
+        with upnp_open(location) as r:  # checked by upnp_url_ok
             xml = r.read(UPNP_MAX_BYTES)
         return find_service_url(xml, location, kinds)
 
@@ -333,7 +347,7 @@ class UPnPWan:
                 f'<u:{action} xmlns:u="{self.service_type}"/></s:Body></s:Envelope>').encode()
         req = urllib.request.Request(self.control_url, data=body, method="POST", headers={
             "Content-Type": 'text/xml; charset="utf-8"', "SOAPAction": f'"{self.service_type}#{action}"'})
-        with urllib.request.urlopen(req, timeout=4) as r:  # nosec B310 - control_url passed upnp_url_ok
+        with upnp_open(req) as r:  # control_url passed upnp_url_ok
             text = r.read(UPNP_MAX_BYTES).decode(errors="ignore")
         m = re.search(rf"<{field}>\s*(\d+)\s*</{field}>", text)
         if not m:
@@ -351,7 +365,7 @@ class UPnPWan:
                 f'</u:{action}></s:Body></s:Envelope>').encode()
         req = urllib.request.Request(self.conn_url, data=body, method="POST", headers={
             "Content-Type": 'text/xml; charset="utf-8"', "SOAPAction": f'"{self.conn_type}#{action}"'})
-        with urllib.request.urlopen(req, timeout=4) as r:  # nosec B310 - conn_url passed upnp_url_ok
+        with upnp_open(req) as r:  # conn_url passed upnp_url_ok
             return r.read(UPNP_MAX_BYTES).decode(errors="ignore")
 
     def port_mappings(self):
@@ -639,15 +653,15 @@ def detect_router(cfg):
     base = cfg["router_host"].rstrip("/")
     info = {}
 
-    def fetch(url, limit=200_000):
+    def fetch(url, limit=200_000, opener=None):
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 NetMon"})
-        with urllib.request.urlopen(req, timeout=4) as r:
+        with (opener or urllib.request.urlopen)(req, timeout=4) as r:
             return r.read(limit).decode("utf-8", "ignore"), dict(r.headers)
     try:
         w = UPnPWan(host)
         for loc in w._ssdp(timeout=2):
             if urlparse(loc).hostname == host:
-                text, _ = fetch(loc)
+                text, _ = fetch(loc, opener=upnp_open)
                 info["upnp"] = " ".join(re.findall(r"<(?:manufacturer|modelName|modelNumber|friendlyName|modelDescription)>"
                                                    r"([^<]{1,80})<", text))
                 break

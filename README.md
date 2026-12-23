@@ -19,6 +19,8 @@ router and devices.
 - **Smart cameras** have their own device type and their own **Cameras** section in the Devices filter, in English and
   Arabic. NetMon recognises them by name, maker or model (for example TP-Link Tapo). A type you chose yourself stays
   as it is.
+- **Two security fixes.** A device on your network can no longer redirect NetMon's internet-counter (UPnP) requests to
+  another address, and with a PIN set, adding or removing a mesh extender now asks for it.
 
 This release also brings everything added since the 3.14.1 release:
 - **Devices the router leaves out (3.16.1).** Some routers don't list every device connected through an extender, so
@@ -325,7 +327,8 @@ the window title, and in the tray icon's menu.
 
 - **3.16.3:** **Smart camera** device type with its own **Cameras** section in the Devices filter. Cameras are recognised
   by name, maker or model (for example TP-Link Tapo). A type you chose yourself stays as it is: open the device and
-  change **Device type** to move it.
+  change **Device type** to move it. Also two security fixes: redirects of UPnP requests are checked, and changing the
+  mesh list needs the PIN when one is set.
 - **3.16.2:** Fewer false "offline" messages. A device now counts as offline after 4 minutes without a sign of it, instead
   of 90 seconds, so short gaps in the router's list or a sleepy device don't matter. The log says when NetMon's own
   check found a device the router didn't list. The Devices tab also has a **Refresh** button that checks the network and

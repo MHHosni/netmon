@@ -49,30 +49,30 @@ class UpnpAddressTest(unittest.TestCase):
             self.assertFalse(netmon.upnp_url_ok(u), u)
 
     def test_refuses_file_location(self):
-        with mock.patch.object(netmon.urllib.request, "urlopen", self.opener(DESC.format(base="", ctl="/ctl"))):
+        with mock.patch.object(netmon, "upnp_open", self.opener(DESC.format(base="", ctl="/ctl"))):
             with self.assertRaises(ValueError):
                 self.wan._find_control("file:///C:/Windows/win.ini")
         self.assertEqual(self.opened, [], "nothing may be opened")
 
     def test_refuses_internet_location(self):
-        with mock.patch.object(netmon.urllib.request, "urlopen", self.opener(DESC.format(base="", ctl="/ctl"))):
+        with mock.patch.object(netmon, "upnp_open", self.opener(DESC.format(base="", ctl="/ctl"))):
             with self.assertRaises(ValueError):
                 self.wan._find_control("http://203.0.113.9/igd.xml")
         self.assertEqual(self.opened, [])
 
     def test_refuses_control_url_on_internet(self):
         body = DESC.format(base="", ctl="http://203.0.113.9/ctl")
-        with mock.patch.object(netmon.urllib.request, "urlopen", self.opener(body)):
+        with mock.patch.object(netmon, "upnp_open", self.opener(body)):
             self.assertEqual(self.wan._find_control("http://192.168.0.1:1900/igd.xml"), (None, None))
 
     def test_refuses_urlbase_to_file(self):
         body = DESC.format(base="<URLBase>file:///C:/</URLBase>", ctl="Windows/win.ini")
-        with mock.patch.object(netmon.urllib.request, "urlopen", self.opener(body)):
+        with mock.patch.object(netmon, "upnp_open", self.opener(body)):
             self.assertEqual(self.wan._find_control("http://192.168.0.1:1900/igd.xml"), (None, None))
 
     def test_accepts_router(self):
         body = DESC.format(base="", ctl="/upnp/control/WANCommonIFC1")
-        with mock.patch.object(netmon.urllib.request, "urlopen", self.opener(body)):
+        with mock.patch.object(netmon, "upnp_open", self.opener(body)):
             url, st = self.wan._find_control("http://192.168.0.1:1900/igd.xml")
         self.assertEqual(url, "http://192.168.0.1:1900/upnp/control/WANCommonIFC1")
         self.assertIn("WANCommonInterfaceConfig", st)
@@ -80,7 +80,7 @@ class UpnpAddressTest(unittest.TestCase):
     def test_discover_skips_bad_ssdp_answers(self):
         body = DESC.format(base="", ctl="/ctl")
         with mock.patch.object(self.wan, "_ssdp", return_value=["file:///C:/x", "http://198.51.100.7/igd.xml"]), \
-                mock.patch.object(netmon.urllib.request, "urlopen", self.opener(body)):
+                mock.patch.object(netmon, "upnp_open", self.opener(body)):
             self.assertTrue(self.wan.discover())
         self.assertTrue(all(netmon.upnp_url_ok(u) for u in self.opened), self.opened)
         self.assertTrue(self.wan.control_url.startswith("http://192.168.0.1"))

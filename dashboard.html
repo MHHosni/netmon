@@ -1409,7 +1409,7 @@ $("d-name").addEventListener("blur",()=>drawerEditing=false);
 $("d-name").addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur()});
 $("d-name").addEventListener("change",async()=>{await post("/api/device",{mac:drawerMac,name:$("d-name").value});const s=$("d-saved");s.classList.add("show");setTimeout(()=>s.classList.remove("show"),1800);refresh()});
 $("d-trusted").addEventListener("change",async e=>{await post("/api/device",{mac:drawerMac,trusted:e.target.checked});refresh()});
-$("d-mesh").addEventListener("change",async e=>{await post("/api/mesh_node",{mac:drawerMac,on:e.target.checked});refresh()});
+$("d-mesh").addEventListener("change",async e=>{const r=await post("/api/mesh_node",{mac:drawerMac,on:e.target.checked});if(r&&r.ok===false) e.target.checked=!e.target.checked;refresh()});
 $("d-watch").addEventListener("change",async e=>{await post("/api/device",{mac:drawerMac,watch:e.target.checked});refresh()});
 $("d-forget").onclick=async()=>{await post("/api/forget",{mac:drawerMac});closeDrawer();refresh()};
 

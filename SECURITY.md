@@ -109,6 +109,7 @@ Windows Credential Manager. No desktop app can fully defend against that; keepin
 - With a PIN set, these **sensitive actions** need the PIN to have been entered within the last 5 minutes:
   - restarting the router or an extender
   - confirming or changing an extender's address
+  - adding an extender to the mesh list or removing one, which also deletes its own password (3.16.3)
   - changing settings or security options
   - deleting a device and its history
 - Restarts also need an explicit confirmation, and only one restart can run at a time.
@@ -489,7 +490,8 @@ NetMon 3.4.0 ships as a Windows program built with PyInstaller. Security choices
   whole-home speed and usage. Since 3.14.1, NetMon only follows UPnP addresses that are http or https to a
   home-network IP literal (`upnp_url_ok`), for both the address a device announces and the control address in
   its description. A device on your network therefore can't point NetMon at a local file, a website or this
-  PC's own dashboard. Replies are read up to 1 MB.
+  PC's own dashboard. Since 3.16.3 the same check covers redirects: if a device sends NetMon on to any other
+  address, the request stops there. Replies are read up to 1 MB.
 - **Unsigned by default:** without a code-signing certificate, NetMon.exe has no trusted publisher, so Windows
   SmartScreen warns on first run. A personal certificate fixes this on your own PC only. Published files are self-signed only, so check downloads against `SHA256SUMS.txt`. Some antivirus tools also flag PyInstaller-built programs by mistake. Check the
   fingerprint, or sign the build.

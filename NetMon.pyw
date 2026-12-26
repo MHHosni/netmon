@@ -46,7 +46,7 @@ def ensure_icon_file():
 
 # Everything the built program loads at run time (3.14.0). Build-EXE.bat starts the built NetMon.exe with --selftest,
 # so a part the smaller build left out stops the build instead of failing on the user's PC.
-SELFTEST_MODULES = ["netmon", "netstore", "netprobe", "presence", "webapi", "drivers", "wifiscan", "sqlite3", "ssl", "json", "http.server", "urllib.request",
+SELFTEST_MODULES = ["netmon", "netstore", "netprobe", "presence", "webapi", "insights", "localnet", "drivers", "wifiscan", "sqlite3", "ssl", "json", "http.server", "urllib.request",
                     "requests", "charset_normalizer", "keyring", "keyring.backends.Windows", "psutil", "webview",
                     "pystray", "PIL.Image", "PIL.ImageDraw", "PIL.PngImagePlugin", "PIL.IcoImagePlugin",
                     "Crypto.Cipher.AES", "Crypto.Cipher.PKCS1_v1_5", "Crypto.PublicKey.RSA", "Crypto.Hash.SHA256",
@@ -83,6 +83,31 @@ def windows_uses_light_theme():
         return False
 
 
+def webview2_ready():
+    """True when this PC has what NetMon's window needs: .NET Framework 4.6.2 and the WebView2 runtime. Without
+    them pywebview falls back to Internet Explorer's engine, which shows an empty window (3.17.0)."""
+    try:
+        import winreg
+
+        def value(root, path, name):
+            try:
+                with winreg.OpenKey(root, path) as k:
+                    return winreg.QueryValueEx(k, name)[0]
+            except OSError:
+                return None
+        if int(value(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full", "Release") or 0) < 394802:
+            return False
+        client = r"Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+        for root, path in ((winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node" + "\\" + client),
+                           (winreg.HKEY_LOCAL_MACHINE, "SOFTWARE\\" + client),
+                           (winreg.HKEY_CURRENT_USER, "SOFTWARE\\" + client)):
+            if int((str(value(root, path, "pv") or "0").split(".")[0]) or 0) >= 86:
+                return True
+        return False
+    except Exception:
+        return True      # can't tell: try the window
+
+
 def main():
     if "--selftest" in sys.argv:
         sys.exit(selftest())
@@ -110,13 +135,16 @@ def main():
     if already_running:
         # NetMon is already running in the tray: ask it to show its window, then exit.
         # (This second copy never gets the session token.)
-        netmon.ask_running_instance_to_show(int(netstore.load_config()["dashboard_port"]))
+        netmon.ask_running_instance_to_show(int(url.rsplit(":", 1)[1]))
         return
 
     try:
         import webview
     except Exception:
         webview = None
+    if webview is not None and not webview2_ready():
+        webview = None
+        netmon.log("WebView2 is missing on this PC: NetMon opens in the browser")
 
     ensure_icon_file()
     state = {"window": None, "tray": None, "quitting": False, "mini": None, "started": False}
@@ -206,10 +234,15 @@ def main():
     monitor.on_show = bring_to_front
 
     # ---- main window
-    if webview is None:
+    def use_browser():
+        """No window on this PC: the dashboard opens in the browser; tray > Quit exits."""
+        state["window"] = None
         webbrowser.open(url)
-        threading.Event().wait()  # keep running (tray > Quit exits)
-        return
+        monitor.notify("NetMon opened in your browser", "For its own window, install Microsoft Edge WebView2 Runtime.")
+        threading.Event().wait()
+
+    if webview is None:
+        return use_browser()
 
     theme = monitor.cfg.get("theme", "system")
     if theme == "system":
@@ -234,7 +267,11 @@ def main():
         if monitor.cfg.get("mini_open_at_start") is True:
             open_mini()
     monitor.open_mini = open_mini
-    webview.start(on_started, private_mode=True, debug=False)  # no cookies/storage kept on disk, no developer tools
+    try:
+        webview.start(on_started, private_mode=True, debug=False)  # no cookies/storage kept on disk, no developer tools
+    except Exception:
+        netmon.log("The window could not open:\n" + traceback.format_exc())
+        return use_browser()
     # window closed for good
     monitor.stop.set()
     try:

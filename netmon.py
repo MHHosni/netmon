@@ -28,8 +28,9 @@ import drivers
 import wifiscan
 from datetime import datetime
 from pathlib import Path
-from http.server import ThreadingHTTPServer
 from urllib.parse import urljoin, urlparse
+import insights
+import localnet
 import netstore
 import netprobe
 import webapi
@@ -37,7 +38,7 @@ from netstore import APP_DIR, DATA_DIR, DB, DB_PATH, log, norm_mac, now, redact
 from netprobe import is_private_host, lan_ip
 from presence import PresenceMixin, mesh_match, router_ip
 
-VERSION = "3.16.3"
+VERSION = "3.17.0"
 DEVELOPER = "MHosni"                                 # shown as "Developed by MHosni" (3.14.0)
 
 DASHBOARD_PATH = os.path.join(APP_DIR, "dashboard.html")
@@ -406,15 +407,7 @@ class UPnPWan:
             return None
 
 
-def counter_delta(cur, prev):
-    """Delta of an ever-increasing counter, handling 32-bit wrap-around and resets."""
-    if prev is None or cur is None:
-        return None
-    if cur >= prev:
-        return cur - prev
-    if prev > 2 ** 31 and prev < 2 ** 32:  # 32-bit counter wrapped (UPnP counters wrap at 4 GB)
-        return cur + 2 ** 32 - prev
-    return cur  # counter reset (router reboot)
+counter_delta = insights.counter_delta
 
 # ------------------------------------------------------- this PC's counters
 
@@ -561,6 +554,7 @@ class RouterReader:
         self.line = None
         client.authorize()
         try:
+            once = drivers.StatOnce(client)          # 3.17.0: the slow list is asked for once a check
             status = client.get_status()
             if self.block_experimental and hasattr(client, "req_act"):
                 try:
@@ -570,7 +564,7 @@ class RouterReader:
             # tplinkrouterc6u reports cpu_usage / mem_usage as fractions between 0 and 1 (None if the model doesn't)
             self.health = {"cpu": drivers.to_pct(getattr(status, "cpu_usage", None), fraction=True),
                            "mem": drivers.to_pct(getattr(status, "mem_usage", None), fraction=True)}
-            stats = self._read_stat_entries(client)
+            stats = self._read_stat_entries(client, once)
         finally:
             try:
                 client.logout()
@@ -602,22 +596,17 @@ class RouterReader:
         client.authorize()
         client.reboot()  # the router drops the connection while restarting; no logout needed
 
-    def _read_stat_entries(self, client):
+    def _read_stat_entries(self, client, once):
         ActItem = _find_actitem()
         if ActItem is None or not hasattr(client, "req_act"):
             self.stats_note = "router library has no raw request support"
             return None
         try:
-            res = client.req_act([ActItem(ActItem.GL, "STAT_ENTRY")])
+            res, at = once.get(ActItem)
         except Exception as e:
             self.stats_note = f"router refused statistics request: {e}"
             return None
-        out = {}
-        for r in _find_dicts_with(res, "totalBytes"):
-            key = norm_mac(r.get("macAddress")) if r.get("macAddress") else str(r.get("ipAddress", ""))
-            b = to_int(r.get("totalBytes"))
-            if key and b is not None:
-                out[key] = {"bytes": b, "ip": str(r.get("ipAddress", ""))}
+        out = drivers.tp_stats(_find_dicts_with(res, "macAddress"), at)
         self.stats_note = None if out else "router returned no per-device statistics (feature off or unsupported)"
         return out or None
 
@@ -885,12 +874,14 @@ def signal_band(dbm):
     return "good" if dbm >= -60 else ("fair" if dbm >= -70 else "weak")
 
 
-class Monitor(PresenceMixin):
+class Monitor(insights.InsightsMixin, localnet.LocalMixin, PresenceMixin):
     def __init__(self, cfg, db, demo=False):
         self.cfg, self.db, self.demo = cfg, db, demo
         self.notify = lambda title, msg: None   # replaced by the app (Windows notifications)
         self.on_show = lambda: None             # replaced by the app (bring the window to the front)
         self.guard = None
+        self.init_insights()
+        self.init_local()
         self.wan = FakeWan() if demo else UPnPWan(router_ip(cfg))
         self.pc = PCCounter()
         self.router = FakeRouter() if demo else None
@@ -1346,6 +1337,7 @@ class Monitor(PresenceMixin):
 
     def poll_once(self):
         t = now()
+        self.hist = self.history_due(t)
         ok, ms = netprobe.internet_check()
         self._handle_internet(ok, ms)
         pc_delta = self._handle_pc()
@@ -1361,6 +1353,8 @@ class Monitor(PresenceMixin):
             self.status["last_poll"] = t
             return
 
+        if not self.demo and apply_auto_router(self.cfg):    # started before the network was up (3.17.0)
+            netstore.save_config(self.cfg)
         devices, stats, router_ok, source = [], None, None, None
         rtype = self.router_type()
         r = self._router() if self.has_password() else None
@@ -1404,7 +1398,7 @@ class Monitor(PresenceMixin):
                     self.router_fail += 1
                     self.router = None  # start a fresh session next time
                     if self.router_fail >= 2:
-                        wait = min(300, self.cfg["poll_seconds"] * 2 ** (self.router_fail - 2))
+                        wait = min(300, max(30, self.cfg["poll_seconds"]) * 2 ** (self.router_fail - 2))
                         self.router_retry_at = now() + wait
                         self.status["router_retry_in"] = int(wait)
         # DSL line (3.9.0): only from a fresh read by a driver that reports it; never a stale value
@@ -1443,9 +1437,8 @@ class Monitor(PresenceMixin):
             log("Extender health error:\n" + traceback.format_exc())
         self.status["last_poll"] = t
         self.status["poll_seconds"] = self.cfg["poll_seconds"]
-        self.db.x("INSERT INTO checks VALUES(?,?,?,?,?)",
-                  (t, int(ok), ms, None if router_ok is None else int(router_ok),
-                   len([d for d in devices if d["ip"] not in ("", "0.0.0.0")])))
+        self.save_check(t, ok, ms, router_ok, len([d for d in devices if d["ip"] not in ("", "0.0.0.0")]))
+        self.insights_tick(t)
         if random.random() < 0.01:
             self.db.prune(self.cfg["history_days"])
 
@@ -1454,10 +1447,11 @@ class Monitor(PresenceMixin):
         if not line:
             return                                   # router not read this time: not a drop
         up = dsl_is_up(line)
-        self.db.x("INSERT INTO dsl VALUES(?,?,?,?,?,?,?,?,?,?)",
-                  (t, int(up), line.get("down_kbps"), line.get("up_kbps"), line.get("down_snr_db"), line.get("up_snr_db"),
-                   line.get("down_atten_db"), line.get("up_atten_db"), line.get("crc_down"), line.get("crc_up")))
         st = self.db.kv_get("dsl_state", None)
+        if self.hist or (st or {}).get("up") != up:
+            self.db.x("INSERT INTO dsl VALUES(?,?,?,?,?,?,?,?,?,?)",
+                      (t, int(up), *(line.get(k) for k in ("down_kbps", "up_kbps", "down_snr_db", "up_snr_db", "down_atten_db",
+                                                           "up_atten_db", "crc_down", "crc_up"))))
         tell = self.cfg.get("notify_dsl", True) is not False
         mbps = lambda v: "?" if v is None else f"{v / 1000:.1f}"
         speed = f"{mbps(line.get('down_kbps'))}/{mbps(line.get('up_kbps'))} Mbps"
@@ -1507,7 +1501,8 @@ class Monitor(PresenceMixin):
         self.status.update(router_cpu=cpu, router_mem=mem, health_supported=supported, health_ts=t if supported else None)
         if not supported:
             return
-        self.db.x("INSERT INTO router_health VALUES(?,?,?)", (t, cpu, mem))
+        if self.hist:
+            self.db.x("INSERT INTO router_health VALUES(?,?,?)", (t, cpu, mem))
         gap = max(180, 3 * (self.cfg.get("poll_seconds") or 60))
         for key, val, limit_key, label in (("cpu", cpu, "alert_router_cpu", "CPU"), ("mem", mem, "alert_router_mem", "memory")):
             limit = self.cfg.get(limit_key) or 0
@@ -1603,17 +1598,17 @@ class Monitor(PresenceMixin):
             h = self.ext_health.setdefault(mac, self._ext_fresh())
             lst = bool(listed.get(mac, False)) if router_ok is True else None
             quiet = t < h["quiet_until"]
-            drop = 0
+            drop, was = 0, h["answering"]
             if ok:
                 h.update(answering=True, ms=round(float(ms), 1), last_ok=t, oks=h["oks"] + 1, fails=0, in_drop=False)
             else:
                 h.update(answering=False, oks=0, fails=h["fails"] + 1)
-                if h["fails"] == 2 and not h["in_drop"] and h["last_ok"] is not None and not quiet:
+                if h["fails"] == self.needed(2) and not h["in_drop"] and h["last_ok"] is not None and not quiet:
                     h["in_drop"], h["last_drop"], drop = True, t, 1
                     h["drops"].append(t)
             h["listed"], h["signal"] = lst, signals.get(mac)
-            self.db.x("INSERT INTO mesh_checks(ts, mac, ok, ms, listed, signal, drop_start) VALUES(?,?,?,?,?,?,?)",
-                      (t, mac, int(ok), h["ms"] if ok else None, None if lst is None else int(lst), h["signal"], drop))
+            if self.hist or drop or was != ok:
+                self.db.x("INSERT INTO mesh_checks(ts, mac, ok, ms, listed, signal, drop_start) VALUES(?,?,?,?,?,?,?)", (t, mac, int(ok), h["ms"] if ok else None, None if lst is None else int(lst), h["signal"], drop))
             self._ext_warnings(n, h, ok, lst, router_ok, quiet, ip, limit, t)
 
     def _ext_warnings(self, n, h, ok, lst, router_ok, quiet, ip, limit, t):
@@ -1630,13 +1625,13 @@ class Monitor(PresenceMixin):
         if router_ok is True:
             if ok or not lst:
                 w.discard("listed_silent")
-            elif not quiet and h["fails"] >= 3 and "listed_silent" not in w:
+            elif not quiet and h["fails"] >= self.needed(3) and "listed_silent" not in w:
                 w.add("listed_silent")
                 raise_.append((f"Extender {name} is listed by the router but isn't answering at {ip}.",
                                "Mesh extender not answering"))
             if lst or not ok:
                 w.discard("answering_unlisted")
-            elif not quiet and h["oks"] >= 3 and "answering_unlisted" not in w:
+            elif not quiet and h["oks"] >= self.needed(3) and "answering_unlisted" not in w:
                 w.add("answering_unlisted")
                 raise_.append((f"Extender {name} answers at {ip} but the router no longer lists it.",
                                "Mesh extender not linked"))
@@ -1690,8 +1685,8 @@ class Monitor(PresenceMixin):
                 self.db.kv_set("internet_down_since", None)
         else:
             self.fail_internet += 1
-            if self.fail_internet == 2 and not self.internet_down_since:
-                self.internet_down_since = now() - self.cfg["poll_seconds"]
+            if self.fail_internet == self.needed(2) and not self.internet_down_since:
+                self.internet_down_since = now() - (self.needed(2) - 1) * self.cfg["poll_seconds"]
                 self.db.kv_set("internet_down_since", self.internet_down_since)
                 self.db.event("internet_down", "Internet connection is down")
                 if self.cfg["notify_internet"]:
@@ -1794,6 +1789,7 @@ class Monitor(PresenceMixin):
                 self.ports_tick()
             except Exception:
                 log("Port mapping check error:\n" + traceback.format_exc())
+            self.slow_tick(VERSION)
             self.stop.wait(300)
 
     # --- open ports (3.15.0): the router's UPnP port mappings, read only ---
@@ -2157,7 +2153,7 @@ class Monitor(PresenceMixin):
         devices = self._fold_standins(devices, known)
         devices = self._handle_mesh(devices, t)
         scan_only = {d["mac"] for d in devices if d.get("scan")}
-        for mac in scan_only - self.scan_only:
+        for mac in sorted(scan_only - self.scan_only)[:20]:       # a flood of made-up devices can't fill the log
             log(f"Device {mac} answers on the network but the router doesn't list it: counted as online")
         self.scan_only = scan_only
         known = {d["mac"]: d for d in self.db.q("SELECT * FROM devices")}
@@ -2176,6 +2172,9 @@ class Monitor(PresenceMixin):
             if node and not d["hostname"]:
                 d = dict(d, hostname=f"{node.get('name') or node['mac']} radio")
             if mac not in known:
+                if not self.new_device_ok(d, t, bool(d.get("scan")) or self.status.get("source") == "universal"):
+                    online.discard(mac)
+                    continue
                 self.db.x("INSERT INTO devices(mac,name,hostname,ip,conn,first_seen,last_seen,online) "
                           "VALUES(?,?,?,?,?,?,?,1)", (mac, "", d["hostname"], d["ip"], d["conn"], t, t))
                 self.session_open(mac, t)
@@ -2212,6 +2211,9 @@ class Monitor(PresenceMixin):
                     msg = f"{self.label(row)} has been offline for more than {lim} minutes"
                     self.db.event("watch_offline", msg, row["mac"])
                     self.notify("Watched device offline", msg)
+        if first_run:
+            self.db.kv_set("baseline_at", t)
+        self.flood_tick(t)
         self.db.kv_set("baseline_done", True)
         self.quiet_next = False
 
@@ -2222,35 +2224,14 @@ class Monitor(PresenceMixin):
             prev = self.last_packets.get(d["mac"])
             self.last_packets[d["mac"]] = (p, t)
             if prev and p > prev[0]:                  # 3.16.0: packets per visit (stored per poll)
-                self.db.x("INSERT INTO packets VALUES(?,?,?)", (t, d["mac"], p - prev[0]))
+                self.add_usage("packets", d["mac"], p - prev[0])
             if prev and 0 < t - prev[1] < 3600 and p >= prev[0]:
                 self.dev_pps[d["mac"]] = ((p - prev[0]) / (t - prev[1]), t)
             elif prev and p < prev[0]:
                 self.dev_pps.pop(d["mac"], None)      # counter went down (device reconnected): wait for the next poll
 
-        if stats:  # per-device byte counters from the router
-            new = {}
-            prev_t = self.counters_at
-            secs = t - prev_t if prev_t and 0 < t - prev_t < 3600 else None
-            for key, s in stats.items():
-                mac = key if key.count("-") == 5 else ip_to_mac.get(key) or ip_to_mac.get(s.get("ip"))
-                if not mac:
-                    continue
-                new[mac] = s["bytes"]
-                delta = counter_delta(s["bytes"], self.last_counters.get(mac))
-                if delta:
-                    self.db.x("INSERT INTO traffic VALUES(?,?,?,?)", (t, mac, delta, None))
-                if secs and delta is not None:
-                    self.dev_rate[mac] = (delta / secs, t)
-            self.last_counters.update(new)
-            self.counters_at = t
-            self.db.kv_set("last_counters", self.last_counters)
-        elif pc_delta and self.pc_mac:  # at least this PC's own usage
-            self.db.x("INSERT INTO traffic VALUES(?,?,?,?)", (t, self.pc_mac, pc_delta, None))
-            prev_t = self.counters_at
-            if prev_t and 0 < t - prev_t < 3600:
-                self.dev_rate[self.pc_mac] = (pc_delta / (t - prev_t), t)
-            self.counters_at = t
+        self.count_usage(stats, ip_to_mac, pc_delta, t)
+        self.save_usage(t)
 
     def device_rate(self, mac, t=None):
         """Bytes per second over the device's last poll, or None when unknown or older than 3 polls (3.15.0)."""
@@ -2443,6 +2424,10 @@ def save_settings(monitor, data, test_lock):
         if drop_alert is None:
             return {"ok": False, "status": 400,
                     "message": "Extender drop warning must be a whole number from 2 to 20."}
+    weekly = {k: v for k, v in (("weekly_day", whole_number(data.get("weekly_day"), 0, 6)),
+                                ("weekly_time", valid_hhmm(data.get("weekly_time")) or None)) if k in data}
+    if None in weekly.values():
+        return {"ok": False, "status": 400, "message": "Choose a day and a time for the weekly summary."}
     limits = {}
     for k in ("alert_router_cpu", "alert_router_mem"):
         if k in data:
@@ -2486,7 +2471,7 @@ def save_settings(monitor, data, test_lock):
     if changed_login:
         c["router_client"] = "auto"
     for k in ("notify_new_device", "notify_internet", "notify_mesh", "notify_mesh_health", "wifi_auto_scan",
-              "ext_read", "notify_dsl", "notify_upnp", "mini_on_top", "mini_open_at_start", "notify_ports",
+              "ext_read", "notify_dsl", "notify_upnp", "mini_on_top", "mini_open_at_start", "notify_ports", "notify_weekly", "check_updates",
               "router_guard"):
         if k in data:
             c[k] = data[k] is True
@@ -2495,9 +2480,12 @@ def save_settings(monitor, data, test_lock):
     if "watched_offline_minutes" in data:
         c["watched_offline_minutes"] = min(1440, max(0, to_int(data["watched_offline_minutes"]) or 0))
     if "poll_seconds" in data:
-        c["poll_seconds"] = min(600, max(20, to_int(data["poll_seconds"]) or 60))
+        c["poll_seconds"] = min(600, max(10, to_int(data["poll_seconds"]) or 60))
     c.update(limits)
     c.update(quiet)
+    if any(c.get(k) != v for k, v in weekly.items()):        # a new time counts from now on
+        c.update(weekly)
+        monitor.db.kv_set("weekly_sent", insights.weekly_moment(now(), c["weekly_day"], c["weekly_time"]))
     if not monitor.demo:
         netstore.save_config(c)
     monitor.ext_clients = {}     # a saved extender password lifts a stop after a rejected login
@@ -2811,6 +2799,7 @@ def router_label(monitor):
 
 # ------------------------------------------------------------------ translations for notifications (3.14.0)
 NOTIFY_AR = {
+    **insights.NOTIFY_AR,
     "Router changed?": "هل تغيّر الراوتر؟",
     "Port opened to the internet": "فُتح منفذ على الإنترنت",
     "New device on your network": "جهاز جديد على شبكتك",
@@ -2975,20 +2964,7 @@ def analytics(db, monitor, days):
                      "spans": [[round(s), round(e)] for s, e, _ in ss] if days <= 7 else None})
     # internet: uptime, outages, latency
     chk = db.q("SELECT ts, internet_ok, latency_ms, router_ok, clients FROM checks WHERE ts>=? ORDER BY ts", (t0,))
-    outages, cur, gap = [], None, max(180, 3 * monitor.cfg["poll_seconds"])
-    prev_ts = None
-    for c in chk:
-        if prev_ts and c["ts"] - prev_ts > gap and cur:   # monitoring gap ends an outage record
-            outages.append(cur); cur = None
-        if not c["internet_ok"]:
-            cur = cur or {"start": c["ts"], "end": c["ts"]}
-            cur["end"] = c["ts"]
-        elif cur:
-            cur["end"] = c["ts"]; outages.append(cur); cur = None
-        prev_ts = c["ts"]
-    if cur:
-        outages.append(cur)
-    outages = [o for o in outages if o["end"] - o["start"] >= 0]
+    outages = insights.find_outages(chk, max(180, 3 * monitor.cfg["poll_seconds"]))
     lats = sorted(c["latency_ms"] for c in chk if c["latency_ms"] is not None)
     uptime = (sum(1 for c in chk if c["internet_ok"]) / len(chk)) if chk else None
     # devices online over time
@@ -3093,7 +3069,7 @@ def live_usage(db, monitor):
         out.append({"mac": mac, "name": Monitor.label(d), "category": d.get("category"), "this_pc": mac == monitor.pc_mac,
                     "since": since, "secs": max(0, t - since), "bytes": by, "packets": pk, "usage": kind,
                     "rate": monitor.device_rate(mac, t), "pps": monitor.device_pps(mac, t),
-                    "activity": activity_level(monitor.device_pps(mac, t))})
+                    "activity": activity_level(monitor.device_pps(mac, t)), "est": insights.estimate(monitor.device_pps(mac, t))})
     out.sort(key=lambda x: (-(x["rate"] or 0), -(x["pps"] or 0), -(x["bytes"] or 0), -(x["packets"] or 0), x["name"].lower()))
     return out
 
@@ -3296,7 +3272,7 @@ def summary(db, monitor):
         d["month"] = month.get(d["mac"])
         d["rate"] = monitor.device_rate(d["mac"])
         d["pps"] = monitor.device_pps(d["mac"]) if d.get("online") else None
-        d["activity"] = activity_level(d["pps"])
+        d["activity"], d["est"] = activity_level(d["pps"]), insights.estimate(d["pps"])
         d["random_mac"] = is_random_mac(d["mac"])
         d["this_pc"] = d["mac"] == monitor.pc_mac
         d["vendor"] = vendor_of(d["mac"])
@@ -3397,23 +3373,19 @@ def usage(db, hours, mode):
     return {"bucket": bucket, "mode": mode, "rows": rows}
 
 
-def already_running(port):
-    try:
-        with socket.create_connection(("127.0.0.1", port), timeout=0.5):
-            return True
-    except OSError:
-        return False
-
-
 def start_core(demo=False):
     """Start monitor + dashboard server. Returns (url, monitor, already_running).
     The URL handed to NetMon's window carries the session token in its #fragment (never sent over the network
     or written to disk)."""
     cfg = netstore.load_config()
-    port = int(cfg["dashboard_port"])
+    wanted = int(cfg["dashboard_port"])
+    port, running = webapi.pick_port(wanted)
     base = f"http://127.0.0.1:{port}"
-    if already_running(port):
+    if running:
         return base, None, True
+    if port != wanted:
+        log(f"Port {wanted} is used by another program: using {port} instead")
+        cfg["dashboard_port"] = port
     if demo:
         global _oui
         _oui = {"7C-E9-13": "Demo Maker (speakers)", "F4-14-BF": "Demo Maker (appliances)",
@@ -3440,16 +3412,16 @@ def start_core(demo=False):
     guard = webapi.Guard(mon)
     mon.guard = guard
     try:
-        srv = ThreadingHTTPServer(("127.0.0.1", port), webapi.make_handler(db, mon, guard, sys.modules[__name__]))
+        srv = webapi.LocalServer(("127.0.0.1", port), webapi.make_handler(db, mon, guard, sys.modules[__name__]))
     except OSError:
         return base, None, True
-    srv.daemon_threads = True
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     threading.Thread(target=mon.loop, daemon=True).start()
     threading.Thread(target=mon.live_loop, daemon=True).start()
     threading.Thread(target=mon.scan_loop, daemon=True).start()
     threading.Thread(target=mon.wifi_loop, daemon=True).start()
     threading.Thread(target=mon.presence_loop, daemon=True).start()
+    threading.Thread(target=mon.local_loop, daemon=True).start()
     if not demo:
         threading.Thread(target=refresh_oui, daemon=True).start()
     log(f"NetMon {VERSION} started - dashboard {base} (data in {DATA_DIR})")

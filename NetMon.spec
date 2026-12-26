@@ -14,7 +14,7 @@ for pkg in ("tplinkrouterc6u", "asusrouter", "librouteros", "huawei_lte_api", "k
         hidden += collect_submodules(pkg)      # imported dynamically, so PyInstaller can't see them
     except Exception:
         pass
-hidden += ["pystray._win32", "drivers", "wifiscan", "netstore", "netprobe", "presence", "webapi"]
+hidden += ["pystray._win32", "drivers", "wifiscan", "netstore", "netprobe", "presence", "webapi", "insights", "localnet"]
 
 datas = [("dashboard.html", "."), ("tray.png", "."), ("netmon.ico", "."), ("logo.png", "."), ("logo.svg", ".")]
 try:

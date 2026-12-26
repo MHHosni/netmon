@@ -1,10 +1,14 @@
-# NetMon: home network monitor (version 3.16.3)
+# NetMon: home network monitor (version 3.17.0)
+
+![NetMon: see your whole home network on one screen. Free Windows app, works with any home router.](docs/netmon-ad.png)
 
 Developed by MHosni. Free and open source under the MIT licence (see `LICENSE`).
 
-> **About the signature.** NetMon's downloads are signed with the developer's personal, self-signed certificate.
-> Other PCs can't verify it, so Windows shows "Unknown publisher" and SmartScreen may warn on first run. Check
-> each download against the release's `SHA256SUMS.txt`, or build NetMon yourself from this source.
+> [!NOTE]
+> The installer isn't signed with a certificate that Windows trusts, so Windows SmartScreen may show "Windows protected
+> your PC" and "Unknown publisher". Select **More info → Run anyway**. Trusted signing certificates cost a yearly fee
+> that this free project can't cover. The files carry only the developer's own self-signed certificate, so check your
+> download against the release's `SHA256SUMS.txt` first.
 
 NetMon is a small Windows app that works with **any home router**. It shows:
 - every device on your network, and whether it's online
@@ -14,6 +18,26 @@ NetMon is a small Windows app that works with **any home router**. It shows:
 It runs quietly in the system tray and pops up a Windows notification when a new device joins or the internet drops.
 Your data stays on your PC: there is no NetMon cloud service or account. A new install starts empty and finds your own
 router and devices.
+
+## What's new in 3.17.0
+- **Local network speed.** The new **Home speed** tab shows this PC's cable speed and traffic, and how quickly the router and
+  each device answer. NetMon warns you if this PC's cable drops from 1 Gbps to 100 Mbps.
+- **Speed and data per device, now on the Archer VR600 too.** NetMon reads the router's own data counters, also for devices behind
+  an extender. Traffic between two devices at home may not be included. Where a router only counts packets, NetMon shows an
+  estimate for Wi-Fi devices, marked "up to about". The real speed can be much lower.
+- **Local traffic** on the Map tab, with a small card on the Overview: which devices at home this PC is connected to, what for
+  (such as shared folders), how much data moves, a graph, a history, and what each device offers (such as AirPlay or printing). If several devices are connected at once, an amount is shown as "at least". NetMon can't see what two other devices send each other. Where the router counts Wi-Fi packets,
+  it can estimate that a device has local traffic, but not with whom.
+- **Lighter router checks.** NetMon no longer asks TP-Link MR/VR routers for the same slow list twice in every check.
+- **Monthly data limit** with a forecast and one warning at 80% and at 100%, and a **weekly summary**.
+- **Outage report** for your internet provider, saved as PDF or CSV without your device names or addresses.
+- **New-version notice.** NetMon asks GitHub once a day which version is the latest. It never installs anything by itself,
+  and you can turn this off in Settings.
+- **Fake-device limit.** One device pretending to be many can no longer flood your device list.
+- **Refresh** is now at the top of the Devices tab.
+- **Charts on scaled screens.** On a screen set to 125%, 150% or 200%, charts grew with every update until they broke. Fixed.
+- **Works on more PCs.** NetMon starts even when another program, or another Windows user's NetMon, already uses its port. It
+  opens in your browser if the PC lacks WebView2, and finds the router when the network comes up after NetMon.
 
 ## What's new in 3.16.3
 - **Smart cameras** have their own device type and their own **Cameras** section in the Devices filter, in English and
@@ -83,6 +107,13 @@ NetMon works with any router. Choose the router type in **Settings → Router ty
 Get NetMon from the Releases page: https://github.com/MHHosni/netmon/releases. Each release has the Setup, a
 portable zip and `SHA256SUMS.txt`. Check a download in PowerShell with `Get-FileHash <file>` and compare it with
 the line for that file in `SHA256SUMS.txt`. The repository itself holds only the source, not the downloads.
+
+## What your PC needs
+- **Windows 10 or 11, 64-bit.** No Python and no administrator rights are needed. PCs with an ARM processor need Windows 11, and
+  NetMon hasn't been tested on one.
+- **Microsoft Edge WebView2 Runtime** for NetMon's window. Windows 11 has it, and so do most Windows 10 PCs. Without it, NetMon
+  opens in your browser and tells you.
+- **A home network.** Any router works for the device list. More detail depends on your router model (see Supported routers).
 
 ## Install
 1. Quit any running NetMon: right-click its tray icon and choose **Quit**. (The Setup reminds you if you forget.)
@@ -177,7 +208,7 @@ checks as Build-EXE.bat and keeps the unsigned files as a workflow artifact. It 
   and deleting devices (once every 5 minutes).
 - **App lock:** tick **"Ask for the PIN when opening NetMon"** to lock the whole dashboard. It locks again
   automatically after 15 minutes without use, or straight away with the **🔒 Lock** button.
-- **Opening the dashboard:** it only works inside NetMon's own window. Opening 127.0.0.1:8765 in a browser shows nothing.
+- **Opening the dashboard:** it only works from NetMon itself. Typing 127.0.0.1:8765 in a browser shows nothing.
 - **Details:** see **SECURITY.md** for all security measures and how they map to OWASP ASVS 5.0.
 
 ## Using it
@@ -282,7 +313,9 @@ On the **Mesh** tab:
 ## How often things update
 - **Speed, the live chart, and Used today / This month** update **every 2 seconds**.
 - **The device list** (who's online) updates every **30 seconds** by default. Each check needs a router login,
-  so you can set it from 20 seconds up to 10 minutes in Settings → Notifications & more.
+  so you can set it from 10 seconds up to 10 minutes in Settings → Notifications & more. Under 30 seconds, warnings still
+  wait as long as before, history is still saved every 30 seconds, and very quick checks can interrupt you on the
+  router's own page.
 - **Devices the router doesn't list:** NetMon checks the addresses of devices it knows shortly before every router read,
   and the whole home network every 5 minutes. A new device that the router leaves out can take up to about 5 minutes
   to appear, and a sleeping phone may take longer.
@@ -298,7 +331,7 @@ On the **Mesh** tab:
 - **Per-device usage** depends on your router:
   - If it reports data per device, NetMon shows each device's speed and data. On some TP-Link routers you first turn on
     Traffic Statistics (Advanced → System Tools → Statistics).
-  - If it only counts packets for Wi-Fi devices (like the Archer VR600), NetMon shows **Busy**, **Active** or **Quiet**
+  - If it only counts packets for Wi-Fi devices, NetMon shows **Busy**, **Active** or **Quiet**
     and packets instead of data.
   - This PC's own data is always measured. Anything the router doesn't report shows "—".
 - **Devices** come from the router's client list, plus devices that answer NetMon's own network check. Entries
@@ -325,6 +358,9 @@ On the **Mesh** tab:
 The version number appears next to "Home Network" at the top, at the bottom of the window, in Settings, in
 the window title, and in the tray icon's menu.
 
+- **3.17.0:** Local network speeds (Home speed tab), monthly data limit,
+  weekly summary, outage report (PDF or CSV), new-version notice, a limit on made-up new devices, and Refresh at the top
+  of the Devices tab. English and Arabic.
 - **3.16.3:** **Smart camera** device type with its own **Cameras** section in the Devices filter. Cameras are recognised
   by name, maker or model (for example TP-Link Tapo). A type you chose yourself stays as it is: open the device and
   change **Device type** to move it. Also two security fixes: redirects of UPnP requests are checked, and changing the

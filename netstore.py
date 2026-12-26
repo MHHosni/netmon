@@ -68,6 +68,12 @@ DEFAULT_CONFIG = {
     "lang": "en",                     # dashboard and notification language: "en" or "ar" (3.14.0)
     "mini_on_top": True,              # the mini window stays above other windows (3.14.0)
     "mini_open_at_start": False,      # open the mini window when NetMon starts (3.14.0)
+    "data_limit_gb": 0,               # monthly internet data limit in GB (0 = off) (3.17.0)
+    "data_month_day": 1,              # day the provider's month starts (1-28)
+    "notify_weekly": True,            # one weekly summary notification
+    "weekly_day": 6,                  # 0 = Monday ... 6 = Sunday
+    "weekly_time": "18:00",
+    "check_updates": True,            # look for a newer NetMon release on GitHub once a day
     "family": [],                     # family members: [{"id": "f1", "name"}] (3.14.0, at most 12)
 }
 LANGS = ("en", "ar")
@@ -149,7 +155,7 @@ def load_config():
         except Exception as e:
             log(f"config.json unreadable, using defaults: {e}")
     try:
-        cfg["poll_seconds"] = min(600, max(20, int(cfg["poll_seconds"])))
+        cfg["poll_seconds"] = min(600, max(10, int(cfg["poll_seconds"])))
     except Exception:
         cfg["poll_seconds"] = DEFAULT_CONFIG["poll_seconds"]
     return cfg
@@ -252,6 +258,8 @@ CREATE INDEX IF NOT EXISTS ix_mesh_checks ON mesh_checks(mac, ts);
 CREATE TABLE IF NOT EXISTS wifi_aps (ts REAL, ssid TEXT, bssid TEXT, band TEXT, channel INTEGER, signal INTEGER,
                                      util INTEGER);
 CREATE INDEX IF NOT EXISTS ix_wifi_aps ON wifi_aps(ts);
+CREATE TABLE IF NOT EXISTS local_conns (mac TEXT, ip TEXT, services TEXT, start REAL, last REAL, end REAL, bytes INTEGER);
+CREATE INDEX IF NOT EXISTS ix_local_conns ON local_conns(last);
 CREATE TABLE IF NOT EXISTS sessions (mac TEXT, start REAL, end REAL, reason TEXT);
 CREATE INDEX IF NOT EXISTS ix_sessions_mac ON sessions(mac, start);
 CREATE INDEX IF NOT EXISTS ix_sessions_end ON sessions(end);
@@ -270,6 +278,7 @@ class DB:
             pass
         self.conn.executescript(SCHEMA)
         self._add_columns("devices", {"category": "TEXT DEFAULT ''", "owner": "TEXT DEFAULT ''"})   # 3.14.0
+        self._add_columns("local_conns", {"partial": "INTEGER DEFAULT 0"})   # 3.17.0: bytes is "at least"
         self.conn.commit()
 
     def _add_columns(self, table, cols):
@@ -303,6 +312,7 @@ class DB:
         cutoff = now() - days * 86400
         for t in ("traffic", "packets", "wan", "checks", "events", "router_health", "mesh_checks", "wifi_aps", "dsl"):
             self.x(f"DELETE FROM {t} WHERE ts < ?", (cutoff,))
+        self.x("DELETE FROM local_conns WHERE last < ?", (cutoff,))
         self.x("DELETE FROM sessions WHERE end IS NOT NULL AND end < ?", (cutoff,))
 
 # ------------------------------------------------------- UPnP WAN counters

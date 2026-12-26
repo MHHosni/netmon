@@ -1,4 +1,4 @@
-# NetMon security (version 3.16.3)
+# NetMon security (version 3.17.0)
 
 NetMon was hardened using the **OWASP Application Security Verification Standard (ASVS) 5.0.0** as the
 reference. The sections below list the controls under the ASVS chapter they relate to. This is a self-assessment
@@ -251,6 +251,31 @@ a fake `ping.exe` placed there could otherwise run instead. The folder comes fro
 (`GetSystemDirectoryW`), not from the `SystemRoot` variable, and any other tool name is refused (`netprobe.sys_exe`).
 No shell is ever used, and the arguments are fixed or a checked home-network address.
 
+## Updates and other changes in 3.17.0 (ASVS V4, V5, V6, V8, V12, V14)
+- **New-version check:** at most once a day NetMon reads its own latest release from a fixed `https://api.github.com`
+  address. GitHub sees your public IP address, as with any website, and nothing about you or your network is sent. Only a plain
+  version number is accepted from the answer. The link shown is built by NetMon, and nothing is downloaded or run.
+  Turn it off in Settings (`check_updates`).
+- **Port:** NetMon listens only on 127.0.0.1. If another program or another Windows user's NetMon holds the port, it uses the next free
+  one, still on 127.0.0.1, and never shares a port with another program. It tells your own NetMon apart by the Windows account that runs it.
+- **Without WebView2** the dashboard opens in your default browser. The session token is then in that browser's address bar and history; it
+  stops working when NetMon closes.
+- **Fake-device limit:** at most 5 brand-new devices an hour are accepted from NetMon's own network checks (64 in the first hour
+  of a new install), with one `security` event and one notification. Known devices, and devices the router lists, are never limited.
+- **Response times** use the same single ping as the extender check, to online devices' home addresses, only while the
+  Home speed tab is open. They stop when you're away from home.
+- **Local traffic (Map tab).** Every few seconds NetMon lists this PC's own TCP connections (address, port, process id) and reads its network
+  adapter's byte counter from Windows. It needs no administrator rights, never reads what is sent, and opens nothing to the network. Only connections to
+  devices on the home network are kept: device, purpose guessed from the port, start, end and amount, in NetMon's own database
+  (`local_conns`), deleted with the rest of the history. It stops when you're away from home.
+- **What devices offer.** While the Map tab is open at home, at most every 5 minutes, NetMon sends the standard discovery
+  questions (mDNS to 224.0.0.251:5353, SSDP to 239.255.255.250:1900, one hop). It keeps only known service types from home
+  addresses, in memory. It doesn't open a port for others, sign in anywhere or follow a link in a reply. Replies aren't
+  authenticated, so a device could claim a service it doesn't have; nothing in NetMon depends on it.
+- **Outage report:** `POST /api/export_outages` is SENSITIVE and recorded, writes only to Downloads, and contains times and
+  whether the router answered: no device names or addresses. `GET /api/insights`, `/api/outage_report`
+  `/api/local_traffic` and `/api/local_speed`, and `POST /api/data_limit` and `/api/update`, are regular class.
+
 ## Finding devices the router leaves out (3.16.1)
 Read-only. NetMon sends ARP requests (Windows `SendARP`) to known home addresses before each router read, and to the
 whole /24 every 5 minutes. No login, no other data, and nothing on any device changes. It runs only on the PC's own
@@ -266,6 +291,11 @@ Read-only, and nothing new leaves the PC. NetMon stores the packet counts the ro
 per poll) in a local `packets` table, pruned with the other history after `history_days`. `GET /api/live_usage`
 (token and an unlocked app, no PIN, like the other read-only views) and the `visits` list in `/api/device_detail`
 are built from the local `sessions`, `traffic` and `packets` tables only. Device names reach the page as plain text.
+
+**Data per device on TP-Link MR/VR routers (3.17.0):** NetMon now reads the received and sent totals in a list these routers already
+returned (same sign-in, one request fewer per check). It stores bytes per device in the local `traffic` table, pruned with the other
+history. It never stores which sites a device used, and sends nothing anywhere. Values are accepted only as plain numbers with a valid
+address, at most 500 counters are kept, and a gap of over an hour is not counted.
 
 ## This PC's Wi-Fi and activity per device (3.15.1) (ASVS V8, V12, V14)
 - **This PC's Wi-Fi:** NetMon runs the fixed command `netsh wlan show interfaces` (no shell, no window, stopped after
@@ -314,7 +344,8 @@ are built from the local `sessions`, `traffic` and `packets` tables only. Device
 - **Smaller build:** unused parts (Tk, test and documentation modules, chardet, Pillow's AVIF/WebP/font/colour
   parts) are left out, which also means less third-party code on the PC.
 - **Robust settings file:** a config.json value of the wrong type falls back to its default instead of stopping
-  NetMon, the poll interval is clamped to 20–600 s, and settings are written to a temporary file and swapped in.
+  NetMon, the poll interval is clamped to 10–600 s (3.17.0; after failed router reads NetMon still waits at least 30 s,
+  and known devices are asked at most every 30 s), and settings are written to a temporary file and swapped in.
 
 ### RE450 sign-in (3.13.0) (ASVS V6, V9, V14)
 - **What is sent:** for extenders whose home page is TP-Link's "su" interface (RE450), NetMon follows the

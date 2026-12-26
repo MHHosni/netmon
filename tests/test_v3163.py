@@ -64,7 +64,7 @@ class SmartCamera(unittest.TestCase):
         self.assertIn("smart_camera", {netmon.guess_category(m, n, "") for m, _, n in netmon.FakeRouter.DEVICES})
 
     def test_version(self):
-        self.assertEqual(netmon.VERSION, "3.16.3")
+        self.assertEqual(netmon.VERSION, "3.17.0")
 
 
 if __name__ == "__main__":

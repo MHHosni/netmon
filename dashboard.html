@@ -154,7 +154,16 @@
   .fam ul{list-style:none;margin:8px 0 0;padding:0} .fam li{display:flex;align-items:center;gap:6px;padding:4px 0;border-top:1px solid var(--line)}
   .fam li select{margin-left:auto;width:auto;padding:2px 6px;font-size:12px}
   #mapbox{width:100%;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card2)}
-  #mapbox svg text{fill:var(--text);font:12px "Segoe UI",system-ui,sans-serif}
+  .lt-h{margin:16px 0 8px;font-size:14px} #lt-now{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px} #lt-rest{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .ltc{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:13px 15px;cursor:pointer;min-width:0} .ltc:hover{border-color:var(--acc)} .ltc.now{border-color:var(--ok);max-width:560px}
+  .ltc .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .ltc .mu{color:var(--mute);font-size:12.5px} .ltc .ic{font-size:22px;line-height:1}
+  .lt-link{display:flex;align-items:center;gap:12px;font-size:26px;line-height:1} .lt-link i{flex:1;height:4px;border-radius:4px;opacity:.45;background:repeating-linear-gradient(90deg,var(--ok) 0 10px,transparent 10px 18px)}
+  .lt-link i.go{opacity:1;animation:ltflow 1s linear infinite} @keyframes ltflow{to{background-position:18px 0}} @media (prefers-reduced-motion:reduce){.lt-link i.go{animation:none}}
+  .lt-two{display:flex;justify-content:space-between;gap:12px;margin-top:10px} .lt-two>div{min-width:0} .lt-two>div:last-child{text-align:end;flex:none} .lt-big{font-size:21px;font-weight:600;color:var(--ok)}
+  .ltc svg{display:block;width:100%;height:46px;margin-top:8px;direction:ltr} .lt-chip{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:1px 9px;font-size:12px;color:var(--mute);margin:8px 4px 0 0;margin-inline:0 4px}
+  #lt-old{margin-top:16px} #lt-old summary{cursor:pointer;font-weight:600;font-size:14px;margin-bottom:6px}
+  .lt-ov{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer} .lt-ov>div{flex:1;min-width:0}
+  #mapbox svg{direction:ltr} #mapbox svg text{fill:var(--text);font:12px "Segoe UI",system-ui,sans-serif}
   #mapbox svg .ln{stroke:var(--line);stroke-width:1.6} #mapbox svg .ln.wifi{stroke-dasharray:5 4}
   #mapbox svg .nd{stroke:var(--card);stroke-width:2;cursor:pointer}
   .credit{color:var(--mute);font-size:12px;margin-top:10px;text-align:center}
@@ -182,6 +191,7 @@
     <button data-t="family">Family</button>
     <button data-t="map">Map</button>
     <button data-t="activity">Activity</button>
+    <button data-t="homespeed">Home speed<span class="badge">New</span></button>
   </nav>
   <div class="sp"></div>
   <div class="hdr-r"><button class="btn" id="btn-theme" title="Theme"></button><button class="btn" id="btn-lock" style="display:none" title="Lock NetMon now">🔒 Lock</button><button class="btn" id="btn-settings">⚙ Settings</button></div>
@@ -192,6 +202,7 @@
 
   <!-- ================= OVERVIEW ================= -->
   <section class="tab on" id="t-overview">
+    <div class="notice info" id="ver-notice"><div class="msg" id="ver-msg"></div><button class="btn sm" id="ver-open">What's new</button><button class="btn sm" id="ver-later">Later</button></div>
     <div class="cards">
       <div class="card"><div class="k">Internet</div><div class="v" id="c-net">—</div><div class="s" id="c-net-s"></div></div>
       <div class="card"><div class="k">Speed now<span class="livedot" id="livedot" title="Updates every 2 seconds"></span></div><div class="v" id="c-speed">—</div><div class="s" id="c-speed-s"></div></div>
@@ -202,6 +213,13 @@
       <div class="card" id="ov-dsl" style="display:none"><div class="k">DSL line</div><div class="v" id="c-dsl">—</div><div class="s" id="c-dsl-s"></div></div>
       <div class="card"><div class="k">Router load</div><div class="v" id="c-load">—</div><div class="s" id="c-load-s"></div>
         <div class="mini"><span>CPU</span><div class="bar"><i id="b-cpu"></i></div><span>RAM</span><div class="bar"><i id="b-mem"></i></div></div></div>
+    </div>
+    <div class="grid2 mb">
+      <div class="card"><div class="row"><h2>Monthly data limit<span class="tag pc">New</span></h2><span class="hint" style="margin:0"><label for="dl-gb">Limit</label> <input class="search" id="dl-gb" type="number" min="0" max="100000" step="any" placeholder="off" style="width:90px"> <span>GB</span></span></div>
+        <div class="v" style="font-size:22px;font-weight:600;white-space:normal" id="dl-big">—</div><div class="bar" style="margin:10px 0" id="dl-barbox"><i id="dl-bar"></i></div><div class="hint" id="dl-sub"></div>
+        <div class="hint"><label for="dl-day">Your provider's month starts on day</label> <input class="search" id="dl-day" type="number" min="1" max="28" step="1" style="width:64px;padding:2px 6px"></div>
+        <div class="hint">Counted while NetMon runs, so your provider's own figure can be higher.</div></div>
+      <div class="card"><h2><span id="wk-title">Your week</span><span class="tag pc">New</span></h2><div class="kv" id="wk" style="margin:0"></div></div>
     </div>
     <div class="grid">
       <div>
@@ -230,6 +248,7 @@
         </div>
       </div>
       <div>
+        <div class="card mb"><div class="row"><h2>Local traffic<span class="tag pc">New</span></h2><button class="btn sm" data-go="map">See everything</button></div><div id="lt-mini"></div></div>
         <div class="card mb"><div class="row"><h2>Mesh</h2><button class="btn sm" data-go="mesh">Details</button></div><div id="mesh-mini"></div></div>
         <div class="card mb"><div class="row"><h2>Online now</h2><button class="btn sm" data-go="devices">All devices</button></div><div id="online-mini"></div></div>
         <div class="card"><div class="row"><h2>Recent activity</h2><button class="btn sm" data-go="activity">All</button></div><div id="events-mini"></div></div>
@@ -239,6 +258,8 @@
 
   <!-- ================= DEVICES ================= -->
   <section class="tab" id="t-devices">
+    <div class="row"><h2 style="font-size:16px">Devices<span class="tag pc">New</span></h2><button class="btn primary" id="dev-refresh" title="Check the network and read the router now">Refresh</button></div>
+    <div class="notice warn" id="flood"><div class="msg" id="flood-msg"></div><button class="btn sm" id="flood-ok">OK</button></div>
     <div class="card" id="liveuse-card" style="margin-bottom:14px"><div class="row"><h2>Online now: this visit</h2><span class="sm" id="liveuse-n"></span></div>
       <div class="scroll"><table>
         <thead><tr><th></th><th>Name</th><th>Connected for</th><th>Used this visit</th><th>Now</th></tr></thead>
@@ -253,7 +274,6 @@
           <select class="f" id="dcat" style="width:auto;padding:5px 8px" title="Device type"><option value="">All types</option></select>
           <select class="f" id="dsort" style="width:auto;padding:5px 8px" title="Sort"><option value="">Online first</option><option value="data">Most data today</option><option value="month">Most data this month</option><option value="busy">Busiest now</option></select>
           <input class="search" id="dsearch" placeholder="Search name, IP, MAC, maker…">
-          <button class="btn sm" id="dev-refresh" title="Check the network and read the router now">Refresh</button>
         </div>
         <div class="hint" style="margin:0">Click a device for its history and details.</div>
       </div>
@@ -291,7 +311,10 @@
       <div class="card"><h2>Busiest hours (internet usage by hour of day)</h2><canvas id="hoursc" height="170"></canvas></div>
     </div>
     <div class="grid2">
-      <div class="card"><h2>Internet outages</h2><div id="outages"></div></div>
+      <div class="card"><h2>Internet outages</h2><div id="outages"></div>
+        <div class="row" style="margin:12px 0 0"><h2>Report for your provider<span class="tag pc">New</span></h2><button class="btn sm" id="or-make">Make report</button></div>
+        <div class="sec" id="or" style="display:none"><h2 id="or-title"></h2><div id="or-body"></div><div class="hint">The report leaves out your device names and addresses. The saved file is in English and goes to your Downloads folder.</div>
+          <div class="acts"><button class="btn sm" id="or-pdf">Save as PDF</button><button class="btn sm" id="or-csv">Save as CSV</button><select class="f" id="or-days" style="width:auto;padding:4px 8px" aria-label="Period"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></div><div class="result" id="or-res"></div></div></div>
       <div class="card"><h2>New devices</h2><div id="newdevs"></div></div>
     </div>
   </section>
@@ -328,10 +351,26 @@
 
   <!-- ================= MAP (3.14.0) ================= -->
   <section class="tab" id="t-map">
+    <div class="card mb"><div class="row"><h2>Local traffic<span class="tag pc">New</span></h2><span class="hint" style="margin:0" id="lt-sum"></span></div>
+      <h3 class="lt-h">Talking to this PC now</h3><div id="lt-now"></div>
+      <h3 class="lt-h">Other devices</h3><div id="lt-rest"></div><button class="btn sm" id="lt-more" style="display:none;margin-top:10px"></button>
+      <details id="lt-old"><summary>Recent local connections of this PC</summary>
+        <div class="scroll"><table><thead><tr><th>Device</th><th>What for</th><th>When</th><th>Data</th></tr></thead><tbody id="lt-hist"></tbody></table></div>
+        <div class="hint" id="lt-part" style="display:none">"At least" means another device was connected for part of the time, or NetMon couldn't measure all of it.</div></details>
+      <div class="hint">NetMon can't see what two other devices send each other, such as a phone and a TV. Very short connections may be missed.</div></div>
     <div class="card"><div class="row"><h2>Network map</h2>
       <span class="seg" id="mapf"><button data-m="online" class="on">Online now</button><button data-m="all">Last 24 hours</button></span></div>
       <div class="hint">Built from everything NetMon has seen: the internet, your router, each extender and the devices behind them. A dashed line is Wi-Fi, a solid line is cable. Click a device for its details.</div>
       <div id="mapbox"></div><div class="hint" id="map-hint"></div></div>
+  </section>
+
+  <!-- ================= HOME SPEED (3.17.0) ================= -->
+  <section class="tab" id="t-homespeed">
+    <div class="cards" id="hs-cards"></div>
+    <div class="card mb"><h2>Local network speed<span class="tag pc">New</span></h2>
+      <div class="scroll" id="hs-box" style="max-height:480px"><table><thead><tr><th>Device</th><th>Connected by</th><th>Speed now</th><th>Link speed (maximum)</th><th>Response</th></tr></thead><tbody id="hs-devs"></tbody></table></div>
+      <div class="hint">Speed now is an average over the last check (every 30 seconds unless you changed it in Settings). “Up to about” is an estimate: the router counts only packets for that device, so the real speed can be much lower. Where the router counts data, traffic between two devices at home may not be included. Link speed is the most the connection could carry. Response is how quickly the device answers this PC: lower is better. A dash means NetMon can't read that value. Sleeping phones often don't answer.</div></div>
+    <div class="card"><h2>How it stays safe</h2><div class="hint" style="margin:0">NetMon accepts connections only from this PC. It opens nothing to your network: response times are a normal ping, sent only while this tab is open.</div></div>
   </section>
 
   <!-- ================= ACTIVITY ================= -->
@@ -441,6 +480,10 @@
     <label class="chk"><input type="checkbox" id="s-ndsl"> Notify me when the DSL line drops, comes back or its noise margin is low</label>
     <label class="chk"><input type="checkbox" id="s-nupnp"> Notify me when the router's UPnP is off (internet speed and usage need it)</label>
     <label class="chk"><input type="checkbox" id="s-nports"> Notify me when a new port is opened to the internet</label>
+    <label class="chk"><input type="checkbox" id="s-weekly"> Send me a weekly summary</label>
+    <div style="display:flex;gap:8px;margin-top:6px"><select class="f" id="s-wday" aria-label="Weekly summary day"><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option></select><input class="f" id="s-wtime" type="time" aria-label="Weekly summary time"></div>
+    <label class="chk"><input type="checkbox" id="s-upd"> Tell me when a new NetMon version is out</label>
+    <div class="hint">NetMon asks GitHub once a day which version is the latest. It sends nothing about you or your network, and never installs anything by itself.</div>
     <label class="chk"><input type="checkbox" id="s-guard"> Only log in to the router NetMon knows (pause when a different device answers, or on another network)</label>
     <label class="chk"><input type="checkbox" id="s-nmeshh"> Notify me when an extender is unstable (keeps dropping, or it and the router disagree)</label>
     <label class="l" for="s-mdrop">Extender keeps dropping: warn after this many drops in an hour (2–20)</label><input class="f" id="s-mdrop" type="number" min="2" max="20" step="1">
@@ -455,7 +498,7 @@
     <label class="l" for="s-acpu">Notify when router CPU stays at or above (% for 5 minutes, 0 = off)</label><input class="f" id="s-acpu" type="number" min="0" max="100">
     <label class="l" for="s-amem">Notify when router memory stays at or above (% for 5 minutes, 0 = off)</label><input class="f" id="s-amem" type="number" min="0" max="100">
     <div class="hint">High memory use is normal for many routers (it's used as cache); only a sustained 95%+ usually matters.</div>
-    <label class="l" for="s-poll">Check the device list every (seconds, 20–600)</label><input class="f" id="s-poll" type="number" min="20" max="600">
+    <label class="l" for="s-poll">Check the device list every (seconds, 10–600)</label><input class="f" id="s-poll" type="number" min="10" max="600">
     <div class="hint">Speed and usage update every 2 seconds regardless. Each device-list check is a router login, so very short intervals may log you out of the router's web page more often.</div>
   </details>
   <details id="s-secdet"><summary>Security</summary>
@@ -524,6 +567,27 @@ function arDurText(t){const m=t.match(/^(\d+) (s|min|h|days?)(?: (\d+) min)?$/);
   return arN(+m[1],AR_U[AR_UNIT[m[2]]])+(m[3]?" و"+arN(+m[3],AR_U.min):"")}
 // Whole-string patterns for text built at run time (a string matches completely or is left alone)
 const AR_RX = [
+  // 3.17.0
+  [/^NetMon (\S+) is available\. You have (\S+)\.$/, m=>"يتوفر NetMon "+m[1]+". لديك الإصدار "+m[2]+"."],
+  [/^Unusually many new devices appeared at once\. NetMon held back (\d+) of them, because one device may be pretending to be many\.( Devices you already know aren't affected\.)?$/, m=>"ظهرت أجهزة جديدة كثيرة على غير العادة دفعة واحدة. أوقف NetMon إضافة "+arN(+m[1],AR_U.dev)+" منها، فقد يكون جهاز واحد يتظاهر بأنه أجهزة كثيرة."+(m[2]?" الأجهزة التي تعرفها لا تتأثر.":"")],
+  [/^([\d.]+) of ([\d.]+) GB$/, m=>m[1]+" من "+m[2]+" ج.ب"],
+  [/^([\d.]+) GB used$/, m=>"استُهلك "+m[1]+" ج.ب"],
+  [/^(\d+)% used on day (\d+) of (\d+)\.$/, m=>"استُهلك "+m[1]+"% في اليوم "+m[2]+" من "+m[3]+"."],
+  [/^(\d+), (.+) in all$/, m=>m[1]+"، "+(arDurText(m[2])||m[2])+" إجمالًا"],
+  [/^Day (\d+) of (\d+)\.$/, m=>"اليوم "+m[1]+" من "+m[2]+"."],
+  [/^At this pace you'd reach about ([\d.]+) GB, over your limit\.$/, m=>"بهذا المعدل ستصل إلى نحو "+m[1]+" ج.ب، أي أكثر من حدك."],
+  [/^At this pace you'd finish at about ([\d.]+) GB(, within your limit)?\.$/, m=>"بهذا المعدل ستنهي الشهر عند نحو "+m[1]+" ج.ب"+(m[2]?"، ضمن حدك.":".")],
+  [/^Outages: (\d+)\. Total time without internet: (.+)\.$/, m=>"الانقطاعات: "+m[1]+". إجمالي الوقت دون إنترنت: "+(arDurText(m[2])||m[2])+"."],
+  [/^Saved the outage report to (.+)$/, m=>"تم حفظ تقرير الانقطاعات في "+m[1]],
+  [/^Outage report exported \((\d+) outages\)$/, m=>"تم تصدير تقرير الانقطاعات ("+arN(+m[1],AR_U.drop)+")"],
+  [/^(\d+) of (\d+) checks lost$/, m=>"فُقد "+m[1]+" من "+m[2]+" فحصًا"],
+  [/^([\d.]+) Gbps$/, m=>m[1]+" ج.بت/ث"],
+  [/^up to about ([\d.]+) Mbps$/, m=>"حتى نحو "+m[1]+" م.بت/ث"],
+  [/^([\d.]+) Mbps$/, m=>m[1]+" م.بت/ث"],
+  [/^<1 ms$/, ()=>"أقل من 1 م.ث"],
+  [/^You've reached your monthly data limit of ([\d.]+) GB\.$/, m=>"بلغت حد البيانات الشهري: "+m[1]+" ج.ب."],
+  [/^You've used 80% of your monthly data limit of ([\d.]+) GB\.$/, m=>"استهلكت 80% من حد البيانات الشهري: "+m[1]+" ج.ب."],
+  [/^This PC's cable connection dropped to (\d+) Mbps\. A worn or loose cable is the usual cause\.$/, m=>"انخفضت سرعة كابل هذا الكمبيوتر إلى "+m[1]+" م.بت/ث. السبب المعتاد كابل تالف أو غير مثبت جيدًا."],
   // 3.15.0: Activity messages, Mesh tab lines and new text (before the generic patterns below)
   [/^NetMon resumed after a (\d+)-minute pause \(PC asleep or busy\)\. Nothing was recorded during that time\.$/, m=>"استأنف NetMon بعد توقف "+arN(+m[1],AR_U.min)+" (الكمبيوتر في وضع السكون أو مشغول). لم يُسجَّل شيء خلال تلك الفترة."],
   [/^The router's UPnP isn't answering, so internet speed and usage can't be shown\. (.+)$/, m=>"لا يستجيب UPnP في الراوتر، لذلك لا يمكن عرض سرعة الإنترنت واستهلاكه. "+T(m[1])],
@@ -608,6 +672,111 @@ const AR_RX = [
      return out.some((v,i)=>v!==parts[i]) ? (m[1]||"")+out.join(" · ") : null}],
 ];
 const I18N = {ar: {
+ "Talking to this PC now":"يتصل بهذا الكمبيوتر الآن",
+ "Other devices":"الأجهزة الأخرى",
+ "See everything":"عرض الكل",
+ "Offers":"يقدّم",
+ "Announces nothing":"لا يعلن عن أي خدمة",
+ "Asking what it offers…":"جارٍ سؤاله عمّا يقدّمه…",
+ "Media playback":"تشغيل الوسائط",
+ "Spotify":"Spotify",
+ "The graph fills in as NetMon measures.":"يمتلئ الرسم البياني كلما قاس NetMon.",
+ "Total for the connected devices":"إجمالي الأجهزة المتصلة",
+ "so far":"حتى الآن",
+ "Not measured yet":"لم يُقَس بعد",
+ "No device at home is connected to this PC right now.":"لا يوجد جهاز في المنزل متصل بهذا الكمبيوتر الآن.",
+ "Show fewer":"عرض أقل",
+ "Show all devices":"عرض كل الأجهزة",
+ "connected devices":"الأجهزة المتصلة",
+ "no device connected":"لا يوجد جهاز متصل",
+ "Uses the most internet now, after this PC":"الأكثر استخدامًا للإنترنت الآن بعد هذا الكمبيوتر",
+
+ "Local traffic":"حركة الشبكة المحلية",
+ "at least":"على الأقل","\"At least\" means another device was connected for part of the time, or NetMon couldn't measure all of it.":"تعني «على الأقل» أن جهازًا آخر كان متصلًا جزءًا من الوقت، أو أن NetMon لم يتمكن من قياسه كله.","Recent local connections of this PC":"آخر الاتصالات المحلية لهذا الكمبيوتر",
+ "What for":"الغرض",
+ "Data":"البيانات",
+ "NetMon can't see what two other devices send each other, such as a phone and a TV. Very short connections may be missed.":"لا يستطيع NetMon رؤية ما يرسله جهازان آخران لبعضهما، مثل هاتف وتلفاز. وقد لا تظهر الاتصالات القصيرة جدًا.",
+ "Shared folders":"المجلدات المشتركة",
+ "Remote desktop":"سطح المكتب البعيد",
+ "Remote terminal":"طرفية عن بُعد",
+ "Printing":"الطباعة",
+ "AirPlay":"AirPlay",
+ "Casting":"البث إلى الشاشة",
+ "Camera video":"فيديو الكاميرا",
+ "Media sharing":"مشاركة الوسائط",
+ "Web page":"صفحة ويب",
+ "Mbps":"ميجابت/ث",
+ "up to about":"حتى نحو",
+ "Unknown":"غير معروف",
+ "Local":"محلي",
+ "since":"منذ",
+ "No connections to other devices at home yet.":"لا توجد اتصالات بأجهزة أخرى في المنزل بعد.",
+
+"Speed now is an average over the last check (every 30 seconds unless you changed it in Settings). “Up to about” is an estimate: the router counts only packets for that device, so the real speed can be much lower. Where the router counts data, traffic between two devices at home may not be included. Link speed is the most the connection could carry. Response is how quickly the device answers this PC: lower is better. A dash means NetMon can't read that value. Sleeping phones often don't answer.":"السرعة الآن متوسط آخر فحص (كل 30 ثانية ما لم تغيّره في الإعدادات). «حتى نحو» تعني تقديرًا: الراوتر يعدّ الحزم فقط لذلك الجهاز، وقد تكون السرعة الفعلية أقل بكثير. وعندما يعدّ الراوتر البيانات، قد لا تُحتسب الحركة بين جهازين داخل المنزل. سرعة الوصلة هي أقصى ما يتحمله الاتصال. الاستجابة هي سرعة رد الجهاز على هذا الكمبيوتر، والأقل أفضل. الشرطة تعني أن NetMon لا يستطيع قراءة القيمة. الهواتف في وضع السكون لا تجيب غالبًا.",
+"NetMon accepts connections only from this PC. It opens nothing to your network: response times are a normal ping, sent only while this tab is open.":"لا يقبل NetMon إلا الاتصالات من هذا الكمبيوتر. لا يفتح أي شيء على شبكتك: زمن الاستجابة مجرد ping عادي يُرسل فقط أثناء فتح هذا التبويب.",
+"Quickest device":"أسرع جهاز استجابة",
+"Slowest device":"أبطأ جهاز استجابة",
+"New":"جديد",
+"Limit":"الحد",
+"GB":"ج.ب",
+"off":"إيقاف",
+"Your provider's month starts on day":"يبدأ الشهر لدى مزود الخدمة في يوم",
+"Your week":"أسبوعك",
+"Internet outage report":"تقرير انقطاعات الإنترنت",
+"Full speed. NetMon warns you if it drops to 100 Mbps":"السرعة الكاملة. ينبهك NetMon إذا انخفضت إلى 100 م.بت/ث",
+"From this PC, no replies lost":"من هذا الكمبيوتر، دون ردود مفقودة",
+"What's new":"الجديد",
+"Later":"لاحقًا",
+"Monthly data limit":"الحد الشهري للبيانات",
+"Counted while NetMon runs, so your provider's own figure can be higher.":"يُحسب أثناء تشغيل NetMon، لذلك قد يكون رقم مزود الخدمة أعلى.",
+"OK":"حسنًا",
+"Report for your provider":"تقرير لمزود الخدمة",
+"Period":"الفترة",
+"Make report":"إنشاء التقرير",
+"The report leaves out your device names and addresses. The saved file is in English and goes to your Downloads folder.":"لا يتضمن التقرير أسماء أجهزتك ولا عناوينها. الملف المحفوظ بالإنجليزية ويُحفظ في مجلد التنزيلات.",
+"Save as PDF":"حفظ كملف PDF",
+"Save as CSV":"حفظ كملف CSV",
+"Home speed":"السرعة المنزلية",
+"Local network speed":"سرعة الشبكة المحلية",
+"Device":"الجهاز",
+"Connected by":"نوع الاتصال",
+"Link speed (maximum)":"سرعة الوصلة (القصوى)",
+"Response":"الاستجابة",
+"How it stays safe":"كيف يبقى آمنًا",
+"Send me a weekly summary":"أرسل لي ملخصًا أسبوعيًا",
+"Monday":"الاثنين",
+"Tuesday":"الثلاثاء",
+"Wednesday":"الأربعاء",
+"Thursday":"الخميس",
+"Friday":"الجمعة",
+"Saturday":"السبت",
+"Sunday":"الأحد",
+"Weekly summary day":"يوم الملخص الأسبوعي",
+"Weekly summary time":"وقت الملخص الأسبوعي",
+"Tell me when a new NetMon version is out":"أخبرني عند صدور إصدار جديد من NetMon",
+"NetMon asks GitHub once a day which version is the latest. It sends nothing about you or your network, and never installs anything by itself.":"يسأل NetMon موقع GitHub مرة يوميًا عن أحدث إصدار. لا يرسل شيئًا عنك أو عن شبكتك، ولا يثبّت أي شيء تلقائيًا.",
+"No limit set.":"لم يُحدد حد.",
+"Internet up":"الإنترنت متاح",
+"Outages":"الانقطاعات",
+"None":"لا يوجد",
+"Data used":"البيانات المستهلكة",
+"Busiest day":"أكثر الأيام استخدامًا",
+"Most data":"الأكثر استهلاكًا",
+"Back":"عاد",
+"Your router answered during every outage, so your home network was working.":"كان الراوتر يجيب خلال كل انقطاع، أي أن شبكتك المنزلية كانت تعمل.",
+"Good":"جيد",
+"Weak":"ضعيف",
+"This PC's Wi-Fi link":"وصلة الواي فاي لهذا الكمبيوتر",
+"This PC's cable":"كابل هذا الكمبيوتر",
+"Slow for a cable. Check or replace the network cable.":"بطيء بالنسبة لكابل. افحص كابل الشبكة أو استبدله.",
+"This PC now":"هذا الكمبيوتر الآن",
+"Router answers in":"يجيب الراوتر خلال",
+"No answer":"لا إجابة",
+"Upload":"الرفع",
+"Stop":"إيقاف",
+"The limit must be a number of GB from 0 (off) to 100000.":"يجب أن يكون الحد عددًا من الجيجابايت بين 0 (إيقاف) و100000.",
+"The month must start on a day from 1 to 28.":"يجب أن يبدأ الشهر في يوم بين 1 و28.",
+"Choose a day and a time for the weekly summary.":"اختر يومًا ووقتًا للملخص الأسبوعي.",
 "Online now: this visit":"المتصل الآن: هذه الزيارة",
 "Connected for":"متصل منذ",
 "Used this visit":"الاستهلاك في هذه الزيارة",
@@ -638,7 +807,9 @@ const I18N = {ar: {
 "Active":"نشط",
 "Quiet":"هادئ",
 "pkt/s":"حزمة/ث",
-"Activity from the router's packet counts (it doesn't report data per device)":"النشاط من عدد الحزم لدى الراوتر (لا يذكر البيانات لكل جهاز)",
+"Estimated from the router's packet counts (it doesn't report data per device). The real speed can be much lower.":"تقدير من عدد الحزم لدى الراوتر (لا يذكر البيانات لكل جهاز). قد تكون السرعة الفعلية أقل بكثير.",
+"almost nothing":"يكاد لا يُذكر",
+"Speed now":"السرعة الآن",
 "Meanwhile the Speed column shows how busy each Wi-Fi device is, from the router's packet counts.":"في الأثناء يعرض عمود السرعة مدى انشغال كل جهاز واي فاي، من عدد الحزم لدى الراوتر.",
 "No ports are open through UPnP.":"لا توجد منافذ مفتوحة عبر UPnP.",
 "Demo: router restart requested":"تجريبي: طُلبت إعادة تشغيل الراوتر",
@@ -724,7 +895,7 @@ const I18N = {ar: {
 "CSV (Excel)":"CSV (إكسل)",
 "Cancel":"إلغاء",
 "Changes straight away and is remembered. \"System\" follows your Windows light/dark setting.":"يتغير فورًا ويُحفظ. خيار \"النظام\" يتبع إعداد Windows الفاتح/الداكن.",
-"Check the device list every (seconds, 20–600)":"فحص قائمة الأجهزة كل (ثانية، 20–600)",
+"Check the device list every (seconds, 10–600)":"فحص قائمة الأجهزة كل (ثانية، 10–600)",
 "Click a device for its history and details.":"انقر على جهاز لعرض سجله وتفاصيله.",
 "Close":"إغلاق",
 "Connection":"الاتصال",
@@ -1048,7 +1219,7 @@ async function get(path){
 }
 function noToken(){ $("lockscr").style.display="flex"; $("lk-title").textContent="Open NetMon from its icon"; $("lk-text").textContent="For security, this page only works inside NetMon's own window. Use the NetMon icon on your desktop or in the tray."; $("lk-form").style.display="none"; }
 const label = d => d.name || d.hostname || d.mac;
-function setupCanvas(c){const r=window.devicePixelRatio||1;const w=c.clientWidth,h=+c.getAttribute("height");if(!w)return [null,0,h];c.width=w*r;c.height=h*r;c.style.height=h+"px";const x=c.getContext("2d");x.scale(r,r);x.font="11px Segoe UI";x.direction="ltr";if(!x.__nmT){const ft=x.fillText.bind(x);x.fillText=(t,a,b,mw)=>mw===undefined?ft(T(String(t)),a,b):ft(T(String(t)),a,b,mw);x.__nmT=1}return [x,w,h]}
+function setupCanvas(c){const r=window.devicePixelRatio||1;const w=c.clientWidth,h=+(c.dataset.h||(c.dataset.h=c.getAttribute("height")));if(!w)return [null,0,h];c.width=w*r;c.height=h*r;c.style.height=h+"px";const x=c.getContext("2d");x.scale(r,r);x.font="11px Segoe UI";x.direction="ltr";if(!x.__nmT){const ft=x.fillText.bind(x);x.fillText=(t,a,b,mw)=>mw===undefined?ft(T(String(t)),a,b):ft(T(String(t)),a,b,mw);x.__nmT=1}return [x,w,h]}
 // 3.14.2: a chart message, translated; in Arabic it starts at the right edge so it stays inside the chart
 function canvasMsg(x,msg,lx,y){if(LANG==="ar"){x.save();x.direction="rtl";x.textAlign="right";x.fillText(msg,x.canvas.clientWidth-8,y);x.restore()}else x.fillText(msg,lx,y)}
 function segInit(id, attr, cb){$(id).addEventListener("click",e=>{const v=e.target.dataset[attr];if(v==null)return;[...$(id).children].forEach(b=>b.classList.toggle("on",b===e.target));cb(v)})}
@@ -1058,7 +1229,7 @@ const EV_KIND = {router_load:"sys",security:"sys",new_device:"dev",online:"dev",
 function evRow(e){return el("div",{class:"ev"}, el("div",{class:"t",text:fdt(e.ts)}), el("div",{class:"ico",text:EV_ICON[e.kind]||"•"}), el("div",{text:e.message,dir:"auto"}))}
 
 // ---------------- tabs
-function showTab(t){tab=t;[...$("nav").children].forEach(b=>b.classList.toggle("on",b.dataset.t===t));document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+t));render();if(t==="analytics")loadAnalytics();if(t==="mesh")loadMesh();if(t==="family")loadFamily();if(t==="map")loadMap();if(t==="devices"){loadPorts();loadLiveUse();}window.scrollTo(0,0)}
+function showTab(t){tab=t;[...$("nav").children].forEach(b=>b.classList.toggle("on",b.dataset.t===t));document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+t));render();if(t==="analytics")loadAnalytics();if(t==="mesh")loadMesh();if(t==="family")loadFamily();if(t==="homespeed")loadHomeSpeed();if(t==="overview"||t==="devices")loadInsights();if(t==="map"){loadMap();loadLocal()};if(t==="devices"){loadPorts();loadLiveUse();}window.scrollTo(0,0)}
 $("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)showTab(b.dataset.t)});
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)showTab(g.dataset.go)});
 
@@ -1252,7 +1423,7 @@ function renderLiveUse(){
   $("liveuse-n").textContent=LIVEUSE.length?String(LIVEUSE.length):"";
   if(!LIVEUSE.length){ tb.append(el("tr",{},el("td",{colspan:"5",class:"empty",text:"No devices online right now."}))); return; }
   for(const v of LIVEUSE){
-    const nowTxt=v.rate!=null?fbps(v.rate):(v.pps!=null?T({busy:"Busy",active:"Active",quiet:"Quiet"}[v.activity]||"")+" · "+Math.round(v.pps)+" "+T("pkt/s"):"—");
+    const nowTxt=v.rate!=null?fbps(v.rate):(v.pps!=null?actText(v):"—");
     tb.append(el("tr",{class:"click",onclick:()=>openDrawer(v.mac)},el("td",{},el("span",{class:"dot ok"})),
       el("td",{},v.name,v.this_pc?el("span",{class:"tag pc",text:"this PC"}):null),
       el("td",{class:"mono","data-since":String(v.since),text:fdur(Date.now()/1000-v.since)}),
@@ -1261,7 +1432,9 @@ function renderLiveUse(){
   }
 }
 function tickLiveUse(){ if(tab!=="devices") return; document.querySelectorAll("#liveuse [data-since]").forEach(c=>{ const t=fdur(Date.now()/1000-(+c.dataset.since)); if(c.textContent!==t) c.textContent=t; }); }
-function actText(d){ return T({busy:"Busy",active:"Active",quiet:"Quiet"}[d.activity]||"")+" · "+Math.round(d.pps)+" "+T("pkt/s"); }
+function actText(d){ return T({busy:"Busy",active:"Active",quiet:"Quiet"}[d.activity]||"")+" · "+estT(d.est); }
+// 3.17.0: the router gives only packet counts, so this is the most those packets could carry, never an exact speed
+function estT(e){ if(e==null) return "—"; const m=e*8/1e6; return m<0.1?T("almost nothing"):T(`up to about ${m>=10?Math.round(m):m.toFixed(1)} Mbps`); }
 function renderDevices(){
   const q=$("dsearch").value.trim().toLowerCase(), now=S.now;
   const sortBy=$("dsort").value;
@@ -1279,7 +1452,7 @@ function renderDevices(){
       el("td",{class:d.random_mac?"mono":"",text:d.random_mac?"private address":(d.vendor||"—"),title:d.vendor||""}),
       el("td",{class:"mono",text:d.ip||""}), el("td",{text:CONN[d.conn]||d.conn||""}),
       el("td",{text:d.online_today?fdur(d.online_today):"—"}),
-      el("td",{class:"mono",title:d.activity&&d.rate==null?T("Activity from the router's packet counts (it doesn't report data per device)"):null,
+      el("td",{class:"mono",title:d.activity&&d.rate==null?T("Estimated from the router's packet counts (it doesn't report data per device). The real speed can be much lower.")+" "+Math.round(d.pps)+" "+T("pkt/s"):null,
         text:d.online&&d.rate!=null?fbps(d.rate):(d.online&&d.activity?actText(d):"—")}),
       el("td",{text:(d.today!=null||d.month!=null)?(d.today!=null?fb(d.today):"—")+" / "+(d.month!=null?fb(d.month):"—"):"—"}),
       el("td",{text:d.online?"online":ago(d.last_seen,now)}),
@@ -1751,7 +1924,7 @@ async function openSettings(){
   $("s-epass").value=""; $("s-epass").placeholder=s.has_extender_password?"•••••••• saved — leave empty to keep":"not saved — restart uses the router's password; reading devices needs this one";
   fillExtPasswords(s);
   $("s-pass").value=""; $("s-pass").placeholder=s.has_password?"•••••••• saved — leave empty to keep":"enter the router password";
-  $("s-nnew").checked=s.notify_new_device;$("s-nnet").checked=s.notify_internet;$("s-ndsl").checked=s.notify_dsl!==false;$("s-nupnp").checked=s.notify_upnp!==false;$("s-nports").checked=s.notify_ports!==false;$("s-guard").checked=s.router_guard!==false;$("s-nmesh").checked=s.notify_mesh;$("s-nmeshh").checked=s.notify_mesh_health!==false;$("s-mdrop").value=s.mesh_drop_alert??3;$("s-watch").value=s.watched_offline_minutes;$("s-acpu").value=s.alert_router_cpu;$("s-amem").value=s.alert_router_mem;$("s-poll").value=s.poll_seconds;
+  $("s-nnew").checked=s.notify_new_device;$("s-nnet").checked=s.notify_internet;$("s-ndsl").checked=s.notify_dsl!==false;$("s-nupnp").checked=s.notify_upnp!==false;$("s-nports").checked=s.notify_ports!==false;$("s-guard").checked=s.router_guard!==false;$("s-weekly").checked=s.notify_weekly!==false;$("s-wday").value=s.weekly_day??6;$("s-wtime").value=s.weekly_time||"18:00";$("s-upd").checked=s.check_updates!==false;$("s-nmesh").checked=s.notify_mesh;$("s-nmeshh").checked=s.notify_mesh_health!==false;$("s-mdrop").value=s.mesh_drop_alert??3;$("s-watch").value=s.watched_offline_minutes;$("s-acpu").value=s.alert_router_cpu;$("s-amem").value=s.alert_router_mem;$("s-poll").value=s.poll_seconds;
   $("s-qstart").value=s.mesh_quiet_start||"";$("s-qend").value=s.mesh_quiet_end||"";
   const au=s.autostart||{}; $("s-autostart").checked=!!au.on; $("s-autostart").disabled=!au.available;
   $("s-wifiauto").checked=!!s.wifi_auto_scan; $("s-extread").checked=!!s.ext_read; $("s-minitop").checked=s.mini_on_top!==false; $("s-ministart").checked=!!s.mini_open_at_start; $("s-lang").value=s.lang==="ar"?"ar":"en";
@@ -1780,7 +1953,7 @@ function extPasswordData(){
 async function saveSettings(test){
   const r=$("s-result"),bs=[$("s-save"),$("s-saveonly")];
   r.className="result wait"; r.textContent=test?"Saving and signing in to the router… (a few seconds)":"Saving…"; bs.forEach(b=>b.disabled=true);
-  try{ const res=await post("/api/settings",{router_host:$("s-host").value,router_username:$("s-user").value,password:$("s-pass").value,router_type:$("s-type").value,router_ssl:$("s-ssl").checked,extender_password:$("s-epass").value,...extPasswordData(),notify_new_device:$("s-nnew").checked,notify_internet:$("s-nnet").checked,notify_dsl:$("s-ndsl").checked,notify_upnp:$("s-nupnp").checked,notify_ports:$("s-nports").checked,router_guard:$("s-guard").checked,notify_mesh:$("s-nmesh").checked,notify_mesh_health:$("s-nmeshh").checked,mesh_drop_alert:$("s-mdrop").value,watched_offline_minutes:$("s-watch").value,alert_router_cpu:$("s-acpu").value,alert_router_mem:$("s-amem").value,mesh_quiet_start:$("s-qstart").value,mesh_quiet_end:$("s-qend").value,wifi_auto_scan:$("s-wifiauto").checked,ext_read:$("s-extread").checked,mini_on_top:$("s-minitop").checked,mini_open_at_start:$("s-ministart").checked,poll_seconds:$("s-poll").value,test:!!test});
+  try{ const res=await post("/api/settings",{router_host:$("s-host").value,router_username:$("s-user").value,password:$("s-pass").value,router_type:$("s-type").value,router_ssl:$("s-ssl").checked,extender_password:$("s-epass").value,...extPasswordData(),notify_new_device:$("s-nnew").checked,notify_internet:$("s-nnet").checked,notify_dsl:$("s-ndsl").checked,notify_upnp:$("s-nupnp").checked,notify_ports:$("s-nports").checked,router_guard:$("s-guard").checked,notify_weekly:$("s-weekly").checked,weekly_day:$("s-wday").value,weekly_time:$("s-wtime").value,check_updates:$("s-upd").checked,notify_mesh:$("s-nmesh").checked,notify_mesh_health:$("s-nmeshh").checked,mesh_drop_alert:$("s-mdrop").value,watched_offline_minutes:$("s-watch").value,alert_router_cpu:$("s-acpu").value,alert_router_mem:$("s-amem").value,mesh_quiet_start:$("s-qstart").value,mesh_quiet_end:$("s-qend").value,wifi_auto_scan:$("s-wifiauto").checked,ext_read:$("s-extread").checked,mini_on_top:$("s-minitop").checked,mini_open_at_start:$("s-ministart").checked,poll_seconds:$("s-poll").value,test:!!test});
     r.className="result "+(res.ok?"ok":"bad"); r.textContent=res.ok&&!test?"✓ Settings saved.":res.message;
     if(res.ok){$("s-pass").value="";get("/api/settings").then(fillExtPasswords).catch(()=>{});$("s-pass").placeholder="•••••••• saved — leave empty to keep";setTimeout(refresh,1500);if(!test)setTimeout(()=>{$("ovl").style.display="none"},900)}
   }catch(e){r.className="result bad";r.textContent="NetMon didn't respond. Is it still running?"}
@@ -1856,7 +2029,7 @@ let lastTouch=0; function activity(){ if(locked) return; const t=Date.now(); if(
 async function checkLock(){ try{ const st=await get("/api/lockstate"); if(st.locked) showLock(); $("btn-lock").style.display=st.pin_set&&secState&&secState.lock_on_open?"":"none"; }catch(e){} }
 
 // ---------------- theme controls
-const THEME_ICON={system:"🖥",light:"☀",dark:"☾"}, THEME_NAME={system:"System (follows Windows)",light:"Light",dark:"Dark"};
+const THEME_ICON={system:"🖥️",light:"☀",dark:"☾"}, THEME_NAME={system:"System (follows Windows)",light:"Light",dark:"Dark"};
 function updateThemeUI(){ $("btn-theme").textContent=THEME_ICON[themePref]; $("btn-theme").title="Theme: "+THEME_NAME[themePref]+" — click to change";
   [...$("s-theme").children].forEach(b=>b.classList.toggle("on",b.dataset.v===themePref)); }
 function redrawAll(){ render(); drawLive(); if(tab==="analytics")loadAnalytics(); if(tab==="mesh")loadMesh(); if(drawerMac)loadDrawer(drawerMac,true); }
@@ -1994,6 +2167,118 @@ async function loadMap(){
 }
 segInit("mapf","m",v=>{mapMode=v;loadMap()});
 
+// ---------------- local traffic (3.17.0): bytes a second from /api/local_traffic; null = NetMon can't know
+const LT_FIRST=9; let ltAll=false;
+const ltMb=v=>v==null?"—":v*8/1e6<0.05?T("almost nothing"):(v*8/1e6).toFixed(1)+" "+T("Mbps");
+const ltWhat=w=>String(w||"").split(", ").filter(Boolean).map(x=>T(x)).join(LANG==="ar"?"، ":", ");
+const ltIcon=c=>(CAT[c]||CAT.other)[0];
+const ltDay=t=>new Date(t*1000).toLocaleDateString(LOC,{day:"numeric",month:"short"});
+const ltAmt=x=>x.bytes==null?"—":(x.partial?T("at least")+" ":"")+fb(x.bytes);   // partial: some of the time couldn't be measured
+const ltSince=t=>T("since")+" "+fdt(t);
+function ltGraph(g){                     // the last half hour, one point per router check; gaps where the amount isn't known
+  const known=(g||[]).filter(x=>x!=null); if(known.length<2) return el("div",{class:"mu",style:"margin-top:10px",text:T("The graph fills in as NetMon measures.")});
+  const W=480,H=46,mx=Math.max(...known,12500), svg=sv("svg",{viewBox:`0 0 ${W} ${H}`,preserveAspectRatio:"none",role:"img","aria-label":T("Local traffic")});
+  let run=[]; const draw=()=>{ if(run.length>1){ const l=run.map(p=>p.join(",")).join(" ");
+      svg.append(sv("polygon",{points:`${run[0][0]},${H} ${l} ${run[run.length-1][0]},${H}`,fill:C("--ok"),opacity:.16}),sv("polyline",{points:l,fill:"none",stroke:C("--ok"),"stroke-width":2,"vector-effect":"non-scaling-stroke"})); } run=[]; };
+  g.forEach((v,i)=>{ if(v==null) draw(); else run.push([(i*W/(g.length-1)).toFixed(1),(H-2-(H-6)*v/mx).toFixed(1)]); }); draw(); return svg;
+}
+function ltOffers(d,always){
+  if(d.offers&&d.offers.length) return d.offers.map(o=>el("span",{class:"lt-chip",text:T("Offers")+": "+T(o)}));
+  return always?[el("span",{class:"lt-chip",text:d.offers?T("Announces nothing"):T("Asking what it offers…")})]:[];
+}
+const ltTotalNote=n=>T("Total for the connected devices")+" ("+n+")";
+async function loadLocal(){
+  let v; try{ v=await get("/api/local_traffic"); }catch(e){ return; }
+  if(!v||!v.devices) return;
+  const on=v.devices.filter(d=>d.what), rest=v.devices.filter(d=>!d.what), total=v.pc.local;
+  $("lt-sum").textContent=T("This PC")+": "+T("Local")+" "+ltMb(total)+" · "+T("Internet")+" "+ltMb(v.pc.net);
+  $("lt-now").replaceChildren(...on.map(d=>{
+    const shared=d.kind==="shared", amount=shared?total:d.local;
+    return el("div",{class:"ltc now",onclick:()=>openDrawer(d.mac)},
+      el("div",{class:"lt-link"},el("span",{text:"🖥️"}),el("i",{class:amount>0?"go":""}),el("span",{text:ltIcon(d.category)})),
+      el("div",{class:"lt-two"},el("div",{},el("div",{class:"nm",text:d.name,dir:"auto"}),el("div",{class:"mu",text:ltWhat(d.what)}),el("div",{class:"mu",text:ltSince(d.since)})),
+        el("div",{},el("div",{class:"lt-big",text:amount==null?"—":ltMb(amount)}),el("div",{class:"mu",text:amount==null?T("Not measured yet"):shared?ltTotalNote(d.among):""}),d.bytes==null?null:el("div",{class:"mu",text:ltAmt(d)+" "+T("so far")}))),
+      shared?null:ltGraph(d.graph),...ltOffers(d,false)); }));
+  if(!on.length) $("lt-now").append(el("div",{class:"hint",text:T("No device at home is connected to this PC right now.")}));
+  const mx=Math.max(1.25e6,...rest.map(d=>d.net||0));
+  $("lt-rest").replaceChildren(...rest.slice(0,ltAll?rest.length:LT_FIRST).map(d=>el("div",{class:"ltc",onclick:()=>openDrawer(d.mac)},
+    el("div",{style:"display:flex;align-items:center;gap:10px"},el("span",{class:"ic",text:ltIcon(d.category)}),el("div",{style:"min-width:0"},el("div",{class:"nm",text:d.name,dir:"auto"}),el("div",{class:"mu",text:T("Internet")+": "+ltMb(d.net)}))),
+    el("div",{class:"bar",style:"height:6px;margin-top:10px"},el("i",{style:`width:${d.net?Math.max(1,Math.round(100*Math.sqrt(d.net/mx))):0}%`})),
+    d.kind==="est"&&d.local>0?el("div",{class:"mu",style:"margin-top:7px",text:T("Local")+": "+T("up to about")+" "+ltMb(d.local)}):null,...ltOffers(d,true))));
+  const m=$("lt-more"); m.style.display=rest.length>LT_FIRST?"":"none"; m.textContent=ltAll?T("Show fewer"):T("Show all devices")+" ("+rest.length+")";
+  $("lt-hist").replaceChildren(...v.history.map(h=>el("tr",{style:"cursor:default"},el("td",{text:h.name,dir:"auto"}),el("td",{text:ltWhat(h.what)}),
+    el("td",{text:h.end?ltDay(h.start)+" "+ftime(h.start)+" – "+ftime(h.end):ltSince(h.start)}),el("td",{text:ltAmt(h)}))));
+  $("lt-part").style.display=v.history.some(h=>h.partial&&h.bytes!=null)?"":"none";
+  if(!v.history.length) $("lt-hist").append(el("tr",{style:"cursor:default"},el("td",{colspan:"4",class:"hint",text:T("No connections to other devices at home yet.")})));
+}
+$("lt-more").addEventListener("click",()=>{ltAll=!ltAll;loadLocal()});
+async function loadLocalMini(){
+  let v; try{ v=await get("/api/local_traffic?brief=1"); }catch(e){ return; }
+  if(!v||!v.devices) return;
+  const on=v.devices.filter(d=>d.what), top=v.devices.filter(d=>d.net*8/1e6>=0.05).sort((a,b)=>b.net-a.net);
+  const line=(ic,a,b,c,go)=>el("div",{class:"lt-ov",onclick:go},el("span",{text:ic}),el("div",{},el("div",{text:a,dir:"auto",style:"overflow:hidden;text-overflow:ellipsis;white-space:nowrap"}),b?el("div",{class:"sm",text:b}):null),el("b",{text:c}));
+  $("lt-mini").replaceChildren(line("🖥️",T("This PC"),T("Local")+" · "+(on.length?T("connected devices")+": "+on.length:T("no device connected")),ltMb(v.pc.local),()=>showTab("map")),
+    ...on.slice(0,3).map(d=>line(ltIcon(d.category),d.name,ltWhat(d.what),d.kind==="measured"?ltMb(d.local):"",()=>openDrawer(d.mac))),
+    ...(top.length?[line(ltIcon(top[0].category),top[0].name,T("Uses the most internet now, after this PC"),ltMb(top[0].net),()=>openDrawer(top[0].mac))]:[]));
+}
+setInterval(()=>{if(locked||document.hidden)return;if(tab==="map")loadLocal();else if(tab==="overview")loadLocalMini()},10000);
+
+// ---------------- insights: data limit, week, new version, outage report, held-back devices (3.17.0)
+let IN=null, floodSeen=0;
+const gb=n=>{const v=n/1073741824;return v>=100?Math.round(v):+v.toFixed(1)};
+function kvRows(box,rows){box.replaceChildren(...rows.filter(r=>r).flatMap(([a,b])=>[el("div",{text:a}),el("div",{text:b,dir:"auto"})]))}
+async function loadInsights(){
+  try{ IN=await get("/api/insights"); }catch(e){return}
+  const u=IN.update; $("ver-notice").style.display=u?"flex":"none";
+  if(u) $("ver-msg").textContent=T(`NetMon ${u.version} is available. You have ${(S&&S.status.version)||""}.`);
+  const f=IN.flood; $("flood").style.display=f&&f.ts!==floodSeen?"flex":"none";
+  if(f) $("flood-msg").textContent=T(`Unusually many new devices appeared at once. NetMon held back ${f.count} of them, because one device may be pretending to be many. Devices you already know aren't affected.`);
+  const d=IN.limit, p=d.percent, on=d.limit_gb>0;
+  $("dl-big").textContent=T(on?`${gb(d.used)} of ${d.limit_gb} GB`:`${gb(d.used)} GB used`);
+  $("dl-barbox").style.display=on?"":"none"; $("dl-bar").style.width=Math.min(100,p||0)+"%"; $("dl-bar").style.background=`var(${p>=100?"--bad":p>=80?"--warn":"--acc"})`;
+  const day=T(`Day ${d.day} of ${d.days}.`), fc=d.forecast==null?"":" "+T(on?(d.forecast>d.limit_gb*1073741824?`At this pace you'd reach about ${gb(d.forecast)} GB, over your limit.`:`At this pace you'd finish at about ${gb(d.forecast)} GB, within your limit.`):`At this pace you'd finish at about ${gb(d.forecast)} GB.`);
+  $("dl-sub").textContent=(on?T(`${Math.round(p)}% used on day ${d.day} of ${d.days}.`):T("No limit set.")+" "+day)+fc;
+  for(const [i,v] of [["dl-gb",d.limit_gb||""],["dl-day",d.month_day]]) if(document.activeElement!==$(i)) $(i).value=v;
+  const w=IN.week; $("wk-title").textContent=T("Your week")+(LANG==="ar"?"، ":", ")+fdate(w.start)+" – "+fdate(w.end);
+  kvRows($("wk"),w.checks?[["Internet up",w.uptime==null?"—":(w.uptime*100).toFixed(1)+"%"],["Outages",w.outages?T(`${w.outages}, ${fdur(w.downtime)} in all`):T("None")],["Data used",w.bytes?fb(w.bytes):"—"],["New devices",String(w.new_devices)],
+    w.busiest&&["Busiest day",new Date(w.busiest.ts*1000).toLocaleDateString(LOC,{weekday:"long"})+(LANG==="ar"?"، ":", ")+fb(w.busiest.bytes)],w.top&&["Most data",w.top.name+" · "+fb(w.top.bytes)]]:[["Internet up",T("No data yet.")]]);
+}
+$("ver-open").onclick=()=>post("/api/update",{action:"open"}).catch(()=>{});
+$("ver-later").onclick=async()=>{ try{ await post("/api/update",{action:"later"}); }catch(e){} loadInsights(); };
+$("flood-ok").onclick=()=>{ floodSeen=IN&&IN.flood?IN.flood.ts:0; $("flood").style.display="none"; };
+async function saveLimit(){ let r; try{ r=await post("/api/data_limit",{limit_gb:parseFloat($("dl-gb").value||"0"),month_day:parseInt($("dl-day").value,10)}); }catch(e){ r={ok:false,message:"NetMon didn't respond."} }
+  toast(r.ok?"ok":"bad",T(r.message),4000); if(r.ok) loadInsights(); }
+$("dl-gb").addEventListener("change",saveLimit); $("dl-day").addEventListener("change",saveLimit);
+$("or-make").onclick=()=>{ if($("or").style.display==="") $("or").style.display="none"; else makeReport(); };
+async function makeReport(){ let r; try{ r=await get("/api/outage_report?days="+$("or-days").value); }catch(e){return}
+  const b=$("or-body"); b.replaceChildren(); $("or-title").textContent=T("Internet outage report")+(LANG==="ar"?"، ":", ")+fdate(r.start)+" – "+fdate(r.end);
+  if(!r.outages.length) b.append(el("div",{class:"empty",text:"No internet outages in this period. 👍"}));
+  else { const tb=el("tbody"); [...r.outages].reverse().forEach(o=>tb.append(el("tr",{style:"cursor:default"},el("td",{text:fdt(o.start)}),el("td",{text:fdt(o.end)}),el("td",{text:fdur(o.end-o.start)}))));
+    b.append(el("div",{class:"scroll",style:"max-height:260px"},el("table",{},el("thead",{},el("tr",{},...["Started","Back","Lasted"].map(t=>el("th",{text:t})))),tb)),
+      el("div",{class:"hint",text:T(`Outages: ${r.outages.length}. Total time without internet: ${fdur(r.downtime)}.`)+(r.router_ok?" "+T("Your router answered during every outage, so your home network was working."):"")})); }
+  $("or-res").className="result"; $("or").style.display=""; }
+$("or-days").addEventListener("change",makeReport);
+async function saveReport(format){ const o=$("or-res"); let r; try{ r=await post("/api/export_outages",{format,days:+$("or-days").value}); }catch(e){ r={ok:false,message:"NetMon didn't respond."} }
+  o.className="result "+(r.ok?"ok":"bad"); o.textContent=T(r.message); }
+$("or-pdf").onclick=()=>saveReport("pdf"); $("or-csv").onclick=()=>saveReport("csv");
+
+// ---------------- home speed: local network speeds (3.17.0)
+const mb=v=>v==null?"—":T((v>=1000?+(v/1000).toFixed(2)+" Gbps":(v>=10?Math.round(v):+v.toFixed(1))+" Mbps")), msT=v=>v==null?"—":T((v<1?"<1":Math.round(v))+" ms");
+async function loadHomeSpeed(){
+  let v; try{ v=await get("/api/local_speed"); }catch(e){return}
+  const kc=(k,val,s,bar,live)=>el("div",{class:"card"},el("div",{class:"k"},el("span",{text:k}),live?el("span",{class:"livedot"}):null),el("div",{class:"v",text:val}),el("div",{class:"s",text:s||"",dir:"auto"}),bar||null);
+  const now=v.pc_rx==null?null:(v.pc_rx+v.pc_tx)*8/1e6, L=v.link||{}, ans=v.devices.filter(d=>!d.this_pc&&d.ms!=null).sort((a,b)=>a.ms-b.ms), r=v.router, slow=ans[ans.length-1];
+  const share=x=>L.mbps&&x!=null?Math.min(100,x*8/1e6/L.mbps*100):0, bar=el("div",{},el("div",{class:"bar",style:"height:6px;margin-top:6px"},el("i",{style:`width:${share(v.pc_rx)}%`})),el("div",{class:"bar",style:"height:6px;margin-top:4px"},el("i",{style:`width:${share(v.pc_tx)}%;background:var(--up)`})));
+  $("hs-cards").replaceChildren(kc(L.wifi?"This PC's Wi-Fi link":"This PC's cable",mb(L.mbps),v.slow_cable?"Slow for a cable. Check or replace the network cable.":L.mbps>=1000&&!L.wifi?"Full speed. NetMon warns you if it drops to 100 Mbps":""),
+    kc("This PC now",mb(now),v.pc_rx==null?"":`↓ ${fbps(v.pc_rx)} · ↑ ${fbps(v.pc_tx)}`,bar,true),
+    kc("Quickest device",ans.length?msT(ans[0].ms):"—",ans.length?ans[0].name:""),
+    kc("Slowest device",slow?msT(slow.ms):"—",slow?slow.name:""),
+    kc("Router answers in",msT(r.ms),r.asked?(r.lost?T(`${r.lost} of ${r.asked} checks lost`):"From this PC, no replies lost"):""));
+  $("hs-devs").replaceChildren(...v.devices.map(d=>el("tr",{style:"cursor:default"},el("td",{text:d.name,dir:"auto"}),
+    el("td",{text:[T(CONN[d.conn]||"—"),d.via].filter(Boolean).join(" · ")}),el("td",{class:"mono",text:d.rate!=null?fbps(d.rate):estT(d.est)}),el("td",{text:mb(d.link)}),
+    el("td",{text:d.this_pc?"—":d.ms!=null?msT(d.ms):d.asked?"No answer":"—"}))));
+}
+
 // ---------------- mini window (3.14.0)
 const MINI = new URLSearchParams(location.hash.slice(1)).get("mini")==="1";
 function renderMini(){
@@ -2022,6 +2307,8 @@ if(!TOKEN){ noToken(); } else {
   get("/api/settings").then(fillSecurity).catch(()=>{});
   refresh(); setInterval(()=>{ if(!locked) refresh(); },10000);
   setInterval(()=>{ if(!locked && tab==="devices") loadLiveUse(); },10000); setInterval(tickLiveUse,1000);
+  loadLocalMini(); loadInsights(); setInterval(()=>{ if(!locked && (tab==="overview"||tab==="devices")) loadInsights(); },60000);
+  setInterval(()=>{ if(!locked && tab==="homespeed") loadHomeSpeed(); },5000);
   loadPcWifi(); setInterval(()=>{ if(!locked && tab==="overview") loadPcWifi(); },30000);
   tickLive(); setInterval(()=>{ if(!locked) tickLive().then(renderMini,()=>{}); },2000);
   setInterval(checkLock,15000);

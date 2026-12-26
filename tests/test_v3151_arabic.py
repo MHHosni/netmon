@@ -10,7 +10,7 @@ NEW = ["Busiest now", "This PC's Wi-Fi", "Connected by cable", "The Wi-Fi adapte
        "Weak Wi-Fi signal: move this PC closer to the router or an extender, or use a cable. Speeds will be lower "
        "and the connection may drop.",
        "Fair Wi-Fi signal: fine for browsing; video calls and large downloads may slow down.",
-       "Activity from the router's packet counts (it doesn't report data per device)",
+       "Estimated from the router's packet counts (it doesn't report data per device). The real speed can be much lower.",
        "Meanwhile the Speed column shows how busy each Wi-Fi device is, from the router's packet counts."]
 
 

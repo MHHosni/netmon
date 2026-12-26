@@ -5,16 +5,20 @@ netmon.py in 3.14.3). It never imports netmon: make_handler receives the netmon 
 import base64
 import hashlib
 import hmac
+import http.client
 import importlib
 import json
 import os
 import secrets
+import socket
 import sys
 import threading
 import traceback
 
 import drivers
-from http.server import BaseHTTPRequestHandler
+import insights
+import localnet
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 import netstore
 from netstore import LANGS, log, norm_mac, now
@@ -122,6 +126,78 @@ SECURITY_HEADERS = {
     "Cache-Control": "no-store",
 }
 
+# ---------------------------------------------------------------------- port (3.17.0)
+
+PORT_TRIES = 10      # the port in Settings and the nine after it
+PORT_ANSWER = 1.5    # seconds a program on a taken port gets to show it's NetMon
+
+
+class LocalServer(ThreadingHTTPServer):
+    """On Windows, "reuse address" would let two programs share one port, so it stays off."""
+    allow_reuse_address = False
+    daemon_threads = True
+
+
+def _is_netmon(port):
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=PORT_ANSWER)
+    try:
+        c.request("GET", "/")
+        return (c.getresponse().getheader("Server") or "").strip() == "NetMon"
+    except (OSError, http.client.HTTPException):
+        return False
+    finally:
+        c.close()
+
+
+def _owner_is_me(port):
+    """False when the program on this port belongs to another Windows user (fast user switching)."""
+    try:
+        import psutil
+        me = psutil.Process().username()
+        for c in psutil.net_connections("tcp"):
+            if c.status == psutil.CONN_LISTEN and c.laddr and c.laddr.port == port and c.pid:
+                try:
+                    return psutil.Process(c.pid).username() == me
+                except psutil.AccessDenied:
+                    return False
+    except Exception:
+        pass
+    return True
+
+
+def _port_free(port):
+    try:
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", port))
+    except OSError:
+        return False
+    try:                                     # a program listening on every address doesn't stop the bind above
+        socket.create_connection(("127.0.0.1", port), timeout=0.3).close()
+        return False
+    except OSError:
+        return True
+
+
+def pick_port(port):
+    """(port, running): this user's running NetMon, or else the first free port from `port` on. Another program,
+    another Windows user's NetMon or a port Windows reserves must not stop NetMon from starting."""
+    free = None
+    for p in range(port, min(port + PORT_TRIES, 65536)):
+        try:
+            with socket.socket() as s:
+                s.bind(("127.0.0.1", p))
+            if free is None and _port_free(p):
+                free = p
+        except OSError:
+            if _is_netmon(p) and _owner_is_me(p):
+                return p, True
+    if free is None:
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            free = s.getsockname()[1]
+    return free, False
+
+
 # ----------------------------------------------------------------- dashboard
 
 
@@ -137,7 +213,8 @@ def make_handler(db, monitor, guard, core=None):
     OPEN_GET = {"/api/lockstate"}                       # allowed while locked (token still required)
     OPEN_POST = {"/api/unlock", "/api/touch", "/api/lock"}
     SENSITIVE = {"/api/settings", "/api/restart_router", "/api/restart_extender", "/api/forget", "/api/security",
-                 "/api/mesh_ip", "/api/mesh_node", "/api/autostart", "/api/export_log", "/api/block", "/api/export_mesh"}   # /api/mesh_snooze is regular: it only holds back notifications
+                 "/api/mesh_ip", "/api/mesh_node", "/api/autostart", "/api/export_log", "/api/block", "/api/export_mesh",
+                 "/api/export_outages"}   # /api/mesh_snooze is regular: it only holds back notifications
 
     class H(BaseHTTPRequestHandler):
         server_version = "NetMon"
@@ -254,6 +331,14 @@ def make_handler(db, monitor, guard, core=None):
                 self._json(core.port_view(db, monitor))
             elif u.path == "/api/live_usage":        # read-only: devices online now, usage this visit (3.16.0)
                 self._json(core.live_usage(db, monitor))
+            elif u.path == "/api/insights":         # read-only: data limit, week, new version, held-back devices (3.17.0)
+                self._json(insights.overview(db, monitor, core.VERSION))
+            elif u.path == "/api/outage_report":    # read-only; regular class (3.17.0)
+                self._json(insights.outage_report(db, monitor, int(self._qs_num(qs, "days", 30, 1, 90))))
+            elif u.path == "/api/local_speed":      # read-only: speeds inside the home; regular class (3.17.0)
+                self._json(insights.local_speed(db, monitor, core))
+            elif u.path == "/api/local_traffic":    # read-only: traffic inside the home; regular class (3.17.0)
+                self._json(localnet.local_view(db, monitor, core, looking=not qs.get("brief")))
             elif u.path == "/api/pc_wifi":          # read-only, this PC's own Wi-Fi from Windows; regular class (3.15.1)
                 self._json(monitor.pc_wifi())
             elif u.path == "/api/pc_sites":         # read-only, this PC only, on demand, not stored (3.15.0)
@@ -303,6 +388,9 @@ def make_handler(db, monitor, guard, core=None):
                             "router_type": c.get("router_type", "auto"), "router_type_used": monitor.router_type(),
                             "notify_upnp": c.get("notify_upnp", True) is not False,
                             "notify_ports": c.get("notify_ports", True) is not False,
+                            "notify_weekly": c.get("notify_weekly", True) is not False,
+                            "weekly_day": c.get("weekly_day", 6), "weekly_time": c.get("weekly_time", "18:00"),
+                            "check_updates": c.get("check_updates", True) is not False,
                             "router_guard": c.get("router_guard", True) is not False,
                             "router_ssl": bool(c.get("router_ssl")), "drivers": drivers.DRIVER_INFO,
                             "detected": monitor.detected,
@@ -440,6 +528,26 @@ def make_handler(db, monitor, guard, core=None):
                 if "category" in data:
                     db.x("UPDATE devices SET category=? WHERE mac=?", (data["category"], mac))
                 return self._json({"ok": True})
+            if u.path == "/api/data_limit":   # regular: only changes a number shown and one notification (3.17.0)
+                res = insights.set_data_limit(monitor, data)
+                if res["ok"] and not monitor.demo:
+                    netstore.save_config(monitor.cfg)
+                return self._json(res, 200 if res["ok"] else 400)
+            if u.path == "/api/update":   # regular: open the new version's page, or hide the notice for a week (3.17.0)
+                new = insights.update_view(db, monitor, core.VERSION)
+                if not new or data.get("action") not in ("open", "later"):
+                    return self._json({"ok": False, "message": "There is no newer version to show."}, 400)
+                if data["action"] == "later":
+                    db.kv_set("update_later", {"version": new["version"], "until": now() + insights.UPDATE_LATER})
+                elif not monitor.demo:
+                    import webbrowser
+                    webbrowser.open(new["url"])
+                return self._json({"ok": True})
+            if u.path == "/api/export_outages":   # writes a file with outage history: PIN when one is set (3.17.0)
+                res = insights.export_outages(db, monitor, core.EXPORT_DIR, data.get("format"), data.get("days"))
+                if res["ok"]:
+                    security_event(db, f"Outage report exported ({res['rows']} outages)")
+                return self._json(res, 200 if res["ok"] else 400)
             if u.path == "/api/family":   # family members and who owns which device (3.14.0); regular class
                 r = core.family_action(db, monitor, data)
                 return self._json(r, r.pop("status", 200) if not r.get("ok") else 200)

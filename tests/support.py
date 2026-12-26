@@ -153,7 +153,7 @@ REAL = {"probe_extender": netprobe.probe_extender,   # the real check, for tests
         "read_extender_clients": getattr(netmon, "read_extender_clients", None)}   # 3.10.0, never called by tests
 
 netmon.log = _quiet_log
-for _m in (netstore, netprobe, webapi, netmon.sys.modules["presence"]):          # 3.14.3: modules split out of netmon.py log too
+for _m in (netstore, netprobe, webapi, netmon.sys.modules["presence"], netmon.sys.modules["insights"], netmon.sys.modules["localnet"]):          # 3.14.3: modules split out of netmon.py log too
     if hasattr(_m, "log"):
         _m.log = _quiet_log
 netmon.RouterReader = _NoRouter
@@ -172,6 +172,11 @@ class _NoHgSession:
 
 
 drivers.HG_SESSION_FACTORY = _NoHgSession
+
+# The universal scan's own network calls (3.17.0): no ARP request, reverse DNS or NetBIOS query leaves a test.
+drivers._sendarp = lambda ip: None
+drivers.reverse_dns = lambda ip: ""
+drivers.netbios_name = lambda ip: ""
 netmon.detect_router = lambda cfg: {"type": "tplink", "label": "TP-Link (test)", "vendor": "TP-Link",
                                     "model": "Test", "warnings": []}
 netprobe.lan_sweep = lambda local_ip: None
@@ -187,6 +192,13 @@ netprobe.GATEWAY_FINDER = lambda: GATEWAY_ANSWER[0]  # the real Windows route-ta
 CONN_ANSWER, DNS_ANSWER = [[]], [[]]           # 3.15.0 "This PC's sites": tests set [0]; psutil and the DNS cache are never read
 netprobe.CONN_READER = lambda: list(CONN_ANSWER[0])
 netprobe.DNS_CACHE_RUNNER = lambda: list(DNS_ANSWER[0])
+insights = netmon.sys.modules["insights"]        # 3.17.0: GitHub and the real network adapter are never asked by tests
+UPDATE_ANSWER, UPDATE_CALLS, LINK_ANSWER = [{}], [], [None]
+insights.UPDATE_READER = lambda: UPDATE_CALLS.append(1) or UPDATE_ANSWER[0]
+insights.LINK_READER = lambda ip: LINK_ANSWER[0]
+netprobe.LOCAL_READER = lambda: []               # 3.17.0 local traffic: this PC's connections and adapter are never read
+netmon.sys.modules["localnet"].NIC_READER = lambda ip: None
+netmon.sys.modules["localnet"].OFFER_FINDER = lambda ip: []   # no discovery questions on the real network
 
 # Extender client reading (3.10.0): EXT_READER(ip, password) is the hook NetMon calls to sign in to an extender
 # and list its clients. Stubbed whether or not netmon defines it yet: it records every call and answers only for

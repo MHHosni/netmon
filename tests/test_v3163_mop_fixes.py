@@ -82,7 +82,7 @@ class RedirectTest(unittest.TestCase):
 
     def test_no_plain_urlopen_for_upnp(self):
         src = open(os.path.join(KIT, "netmon.py"), encoding="utf-8").read()
-        cls = src[src.index("class UPnPWan"):src.index("def counter_delta")]
+        cls = src[src.index("class UPnPWan"):src.index("counter_delta = insights.counter_delta")]
         self.assertNotIn("urlopen", cls)
         det = src[src.index("def detect_router(cfg)"):]
         self.assertIn("fetch(loc, opener=upnp_open)", det[:2500])

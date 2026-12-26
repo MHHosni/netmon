@@ -10,6 +10,7 @@ from netprobe import lan_ip
 from netstore import log, norm_mac, now
 
 PRESENCE_LEAD = 8          # start the ARP check this many seconds before the next router read (3.16.1)
+PRESENCE_MIN = 30          # known devices are asked at most this often, however quick the router reads (3.17.0)
 REFRESH_GAP = 10           # seconds between uses of the Refresh button (each one logs in to the router)
 PRESENCE_FULL_EVERY = 300  # seconds between checks of the whole /24; known addresses are checked before every read
 PRESENCE_KNOWN = 7 * 86400 # "known" = seen in the last week
@@ -64,11 +65,13 @@ class PresenceMixin:
         due = last + poll - PRESENCE_LEAD
         if self.presence["ts"] >= last:          # this round's check is done: wait for the next round
             due = self.presence["ts"] + poll
+        if poll < PRESENCE_MIN:                  # quick router reads: don't wake phones more often (3.17.0)
+            due = max(due, self.presence["ts"] + PRESENCE_MIN)
         return max(5, due - t)
 
     def _presence_check(self, t):
         # only after a recent poll: that is when the router guard last confirmed this is the home network
-        if not self.last_poll_ts or t - self.last_poll_ts > 2 * self.cfg["poll_seconds"] + 5:
+        if not self.last_poll_ts or t - self.last_poll_ts > max(65, 2 * self.cfg["poll_seconds"] + 5):
             return
         try:
             with self.presence_lock:
@@ -104,7 +107,7 @@ class PresenceMixin:
     def _merge_scan_devices(self, devices, t):
         """Add devices that answered the ARP check but are missing from the router's list. Never replaces a router
         entry, and never adds the router, this PC or an extender."""
-        if t - self.presence["ts"] > 2 * self.cfg["poll_seconds"] + 5 or not self.presence["table"]:
+        if t - self.presence["ts"] > max(65, 2 * self.cfg["poll_seconds"] + 5) or not self.presence["table"]:
             return devices
         table = self.presence["table"]
         nodes = [n for n in self.cfg.get("mesh_nodes") or [] if n.get("mac")]

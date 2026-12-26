@@ -374,6 +374,14 @@ def read_dns_cache():
     return [{"name": str(x.get("Entry") or ""), "ip": str(x.get("Data") or "")} for x in rows if isinstance(x, dict)]
 
 
+def read_local_connections():
+    """This PC's established TCP connections with ports and process id, for the Local traffic view (3.17.0)."""
+    import psutil
+    return [{"ip": c.raddr.ip, "port": c.raddr.port, "lport": c.laddr.port, "pid": c.pid}
+            for c in psutil.net_connections(kind="tcp") if c.status == "ESTABLISHED" and c.raddr]
+
+
+LOCAL_READER = read_local_connections   # replaced in tests
 CONN_READER = read_connections      # replaced in tests: psutil is never asked by the test suite
 DNS_CACHE_RUNNER = read_dns_cache   # replaced in tests: PowerShell is never run by the test suite
 

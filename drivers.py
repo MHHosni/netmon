@@ -1055,6 +1055,65 @@ def tp_dsl_stats(obj):
             "fec_down": count("FECErrors"), "fec_up": count("ATUCFECErrors")}
 
 
+class StatOnce:
+    """Keeps the router's STAT_ENTRY reply (3.17.0). tplinkrouterc6u's get_status() already asks for this list, which
+    takes a VR600 3 to 6 seconds, so NetMon reuses that reply and asks itself only when the library didn't."""
+
+    def __init__(self, client):
+        self.got = None                              # (reply, error, when it was asked for)
+        self.client = client
+        ask = getattr(client, "req_act", None)
+        if ask is None:
+            return
+
+        def req_act(acts, *a, **k):
+            if [getattr(x, "oid", None) for x in acts] != ["STAT_ENTRY"]:
+                return ask(acts, *a, **k)
+            at = time.time()
+            try:
+                res = ask(acts, *a, **k)
+            except Exception as e:
+                self.got = (None, e, at)
+                raise
+            self.got = (res, None, at)
+            return res
+        client.req_act = req_act
+
+    def get(self, ActItem):
+        if self.got is None:
+            self.client.req_act([ActItem(ActItem.GL, "STAT_ENTRY")])
+        res, err, at = self.got
+        if err is not None:
+            raise err
+        return res, at
+
+
+def _count(v):
+    s = str(v if v is not None else "").strip()
+    return int(s) if s.isascii() and s.isdigit() and len(s) < 20 else None
+
+
+def tp_stats(rows, at):
+    """{"MAC@IP": {"bytes", "ip", "mac", "at", "wide"}} from STAT_ENTRY rows: received + sent since the router started.
+    Clients behind an extender carry the extender's MAC, so every address keeps its own row."""
+    out = {}
+    for r in rows:
+        if "totalBytes" in r:
+            n, wide = _count(r["totalBytes"]), False
+        else:
+            rx, tx = _count(r.get("totalBytesRx")), _count(r.get("totalBytesTx"))
+            n, wide = None if rx is None or tx is None else rx + tx, True      # 64-bit counters: never wrap at 4 GB
+        try:
+            ip = str(r.get("ipAddress") or "")
+            ip = str(ipaddress.IPv4Address(int(ip) if ip.isdigit() else ip))
+        except ValueError:
+            continue
+        mac = str(r.get("macAddress") or "").upper().replace(":", "-")
+        if n is not None and re.fullmatch(r"[0-9A-F]{2}(-[0-9A-F]{2}){5}", mac):
+            out[f"{mac}@{ip}"] = {"bytes": n, "ip": ip, "mac": mac, "at": at, "wide": wide}
+    return out
+
+
 def mr_dsl(client):
     """Read the DSL line from an MR/VR router (GET only, never a change). None when it isn't reported."""
     try:

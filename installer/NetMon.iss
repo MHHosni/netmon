@@ -87,17 +87,15 @@ Filename: "{app}\NetMon.exe"; Description: "Start NetMon now"; Flags: nowait pos
 Filename: "{app}\NetMon.exe"; Parameters: "--forget-secrets"; Flags: runhidden waituntilterminated; RunOnceId: "ForgetSecrets"
 
 [Code]
-{ True when NetMon is running: its dashboard port 8765 answers, or a NetMon / older Python-based NetMon
-  process exists (the same checks Install.bat made). }
+{ True when this user's NetMon, or an older Python-based one, is running. The port (8765) isn't checked: another
+  program may use it, and quitting NetMon would then never satisfy the Setup (3.17.0). }
 function NetMonRunning(): Boolean;
 var
   Code: Integer;
 begin
   Result := False;
   if Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
-    '-NoProfile -NonInteractive -Command "$c=New-Object Net.Sockets.TcpClient; ' +
-    'try{ if($c.ConnectAsync(''127.0.0.1'',8765).Wait(500)){exit 1} } catch {}; ' +
-    '$p=Get-CimInstance Win32_Process | Where-Object { ($_.Name -match ''^(NetMon\.exe|pythonw?\.exe)$'') -and ($_.CommandLine -match ''NetMon'') }; ' +
+    '-NoProfile -NonInteractive -Command "$p=Get-CimInstance Win32_Process | Where-Object { ($_.Name -match ''^(NetMon\.exe|pythonw?\.exe)$'') -and ($_.CommandLine -match ''NetMon'') }; ' +
     'if($p){exit 1}; exit 0"',
     '', SW_HIDE, ewWaitUntilTerminated, Code) then
     Result := (Code = 1);

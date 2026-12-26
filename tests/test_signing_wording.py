@@ -54,6 +54,19 @@ class SigningWording(unittest.TestCase):
         self.assertRegex(text, r"personal certificate[^.]*(own pc|this pc)")
 
 
+class ReadmePicture(unittest.TestCase):
+    def test_every_readme_picture_is_shipped(self):
+        names = re.findall(r"!\[[^\]]+\]\(([^)]+)\)", read("README.md"))
+        self.assertIn("docs/netmon-ad.png", names)
+        for n in names:
+            self.assertTrue(os.path.isfile(os.path.join(KIT, n)), n)
+            self.assertIn("  " + n, read("MANIFEST.sha256"))
+
+    def test_smartscreen_note_is_at_the_top(self):
+        top = flat(" ".join(l.lstrip("> ") for l in read("README.md").splitlines()[:15]))
+        self.assertIn("More info → Run anyway", top)
+
+
 class NoBinariesInRepository(unittest.TestCase):
     def test_gitignore_lists_download_folder(self):
         lines = [l.strip() for l in read(".gitignore").splitlines()]

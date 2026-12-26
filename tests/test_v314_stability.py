@@ -41,7 +41,7 @@ class ConfigHardeningTest(unittest.TestCase):
 
     def test_poll_seconds_clamped(self):
         self.write({"poll_seconds": 1})
-        self.assertEqual(netstore.load_config()["poll_seconds"], 20)
+        self.assertEqual(netstore.load_config()["poll_seconds"], 10)
         self.write({"poll_seconds": 99999})
         self.assertEqual(netstore.load_config()["poll_seconds"], 600)
 

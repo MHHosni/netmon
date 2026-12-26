@@ -13,13 +13,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0verify.ps1" -Root "%~d
 if errorlevel 1 ( pause & exit /b 1 )
 powershell -NoProfile -Command "$s=(Get-AuthenticodeSignature '%~dp0NetMon\NetMon.exe').Status; if($s -eq 'Valid'){Write-Host '  Digital signature: valid'} else {Write-Host ('  Digital signature: ' + $s + ' (unsigned builds are normal for a personal build - see SECURITY.md)')}"
 
-powershell -NoProfile -Command "$c=New-Object Net.Sockets.TcpClient; try{ if($c.ConnectAsync('127.0.0.1',8765).Wait(500)){exit 1} } catch {} ; exit 0"
-if errorlevel 1 (
-  echo.
-  echo  NetMon is running. Right-click its tray icon, choose Quit, then run Install.bat again.
-  pause & exit /b 1
-)
-
 set "DEST=%LOCALAPPDATA%\NetMon"
 set "APPD=%DEST%\app"
 
